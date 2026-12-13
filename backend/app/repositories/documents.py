@@ -132,6 +132,31 @@ class DocumentRepository:
         with self._connect() as connection:
             return connection.execute("SELECT * FROM documents WHERE id = ?", (document_id,)).fetchone()
 
+    def list_all(self) -> list[sqlite3.Row]:
+        with self._connect() as connection:
+            return connection.execute("SELECT * FROM documents ORDER BY created_at DESC, id").fetchall()
+
+    def mark_deleting(self, document_id: str) -> sqlite3.Row | None:
+        with self._connect() as connection, connection:
+            connection.execute(
+                "UPDATE documents SET status = 'deleting', updated_at = ? "
+                "WHERE id = ? AND status IN ('ready', 'failed')",
+                (datetime.now(UTC).isoformat(), document_id),
+            )
+            return connection.execute("SELECT * FROM documents WHERE id = ?", (document_id,)).fetchone()
+
+    def deleting(self) -> list[sqlite3.Row]:
+        with self._connect() as connection:
+            return connection.execute("SELECT * FROM documents WHERE status = 'deleting'").fetchall()
+
+    def finish_deleting(self, document_id: str) -> None:
+        with self._connect() as connection, connection:
+            connection.execute(
+                "DELETE FROM ingestion WHERE document_id IN (SELECT id FROM documents WHERE id = ? AND status = 'deleting')",
+                (document_id,),
+            )
+            connection.execute("DELETE FROM documents WHERE id = ? AND status = 'deleting'", (document_id,))
+
     def ready_count(self) -> int:
         with self._connect() as connection:
             return connection.execute(f"SELECT count(*) FROM documents WHERE {_READY}").fetchone()[0]

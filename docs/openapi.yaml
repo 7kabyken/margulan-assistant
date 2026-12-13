@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Margulan Assistant
   version: 1.0.0-draft
-  description: Hackathon API contract. Design only, not a deployed API.
+  description: Local hackathon API contract.
 servers:
 - url: /api/v1
 paths:
@@ -123,9 +123,10 @@ paths:
       security: *id002
       description: Operator attests authorization to process with Gemini and display
         excerpts to intended users. Require source_url (http/https) or share_original=true;
-        source_url is metadata only, never fetched. Verify format, file size, version
-        metadata, and duplicate hash. 202 only after file and uploaded record saved;
-        processing in one worker.
+        source_url is metadata only, never fetched. The file SHA-256 and submitted
+        metadata must match an approved corpus registry entry. Verify format, file size,
+        version metadata, and duplicate hash. 202 only after file and uploaded record
+        saved; processing in one worker.
       requestBody:
         required: true
         content:
@@ -218,6 +219,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid document UUID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           description: Internal error
           content:
@@ -246,6 +253,12 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           description: Duplicate or invalid state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid document UUID
           content:
             application/json:
               schema:
@@ -287,6 +300,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid document UUID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           description: Internal error
           content:
@@ -299,7 +318,8 @@ paths:
       security: *id002
       description: Retrieval without generation; per-request overrides never mutate
         global config; context_top_k <= candidate_top_k. Filter only READY and authorized
-        documents. Use current index revision and configured corpus policy.
+        documents. Use current index revision and configured corpus policy. Defaults
+        are 10 candidates, up to 5 context items capped by candidate_top_k, and threshold 0.65.
       requestBody:
         required: true
         content:
@@ -333,6 +353,12 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Invalid provider output
           content:
             application/json:
               schema:
@@ -584,6 +610,7 @@ components:
           - auto
           - ru
           - kk
+          default: auto
         include_debug:
           type: boolean
           default: false
@@ -870,11 +897,17 @@ components:
           type: integer
           minimum: 1
           maximum: 50
+          default: 10
         context_top_k:
           type: integer
           minimum: 1
           maximum: 20
-        threshold: *id011
+          default: 5
+        threshold:
+          type: number
+          minimum: -1
+          maximum: 1
+          default: 0.65
       required:
       - query
     SearchResponse:

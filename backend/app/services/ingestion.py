@@ -4,6 +4,7 @@ import logging
 import math
 import os
 import re
+import shutil
 from collections import Counter
 from dataclasses import asdict
 from hashlib import sha256
@@ -18,7 +19,7 @@ import httpx
 from qdrant_client import models
 
 from app.core.config import Settings
-from app.repositories.documents import CorpusSource, DocumentRepository
+from app.repositories.documents import CorpusSource, DocumentRepository, NewDocument
 from app.repositories.files import FileStore
 from app.repositories.vectors import VectorRepository
 from app.services.admission import AdmissionError, AdmissionGuard, AdmittedDocument
@@ -190,12 +191,43 @@ class Ingestion:
             document_id = existing["id"]
             await asyncio.to_thread(self.files.save, BytesIO(admitted.content), key=existing["storage_key"])
 
+        return await self._process(document_id, admitted, revision, started)
+
+    async def ingest_saved(self, document_id: str, source: CorpusSource, document: NewDocument) -> None:
+        async with self._serial:
+            row = await asyncio.to_thread(self.documents.get, document_id)
+
+            def read_content() -> bytes:
+                with self.files.open(row["storage_key"]) as original:
+                    content = original.read(self.files.max_bytes + 1)
+                if len(content) != row["size_bytes"] or sha256(content).hexdigest() != source.provenance["sha256"]:
+                    raise IngestionError("stored_original_hash_mismatch")
+                if self.guard is not None:
+                    self.guard.confirm(source)
+                return content
+
+            content = await asyncio.to_thread(read_content)
+            admitted = AdmittedDocument(source, document, row["sha256"], content)
+            await self._process(document_id, admitted, index_revision(source, self.settings), monotonic())
+
+    async def remove_marked(self, document_id: str, storage_key: str) -> None:
+        await self.vectors.delete_document(document_id)
+        await asyncio.to_thread(self.files.remove, storage_key)
+        directory = self.settings.processed_path / str(UUID(document_id))
+        try:
+            await asyncio.to_thread(shutil.rmtree, directory)
+        except FileNotFoundError:
+            pass
+        await asyncio.to_thread(self.documents.finish_deleting, document_id)
+
+    async def _process(self, document_id: str, admitted: AdmittedDocument, revision: str, started: float) -> dict:
         stats = {"source_id": admitted.source.source_id, "document_id": document_id, "revision": revision,
                  "summarization_calls": 0, "embedding_batches": 0, "vectors": 0, "points": 0, "warnings": []}
         if self.requests is not None:
             self.requests.attempts.clear()
             self.requests.responses.clear()
         await asyncio.to_thread(self.documents.start_ingestion, document_id, revision, admitted.source, admitted.document)
+        stopping = False
         try:
             # SQLite has withdrawn any former active revision before changing its points.
             await self.vectors.delete_document(document_id)
@@ -245,12 +277,26 @@ class Ingestion:
                         "blocks": [asdict(block) for block in parsed.blocks],
                         "chunks": [asdict(chunk) for chunk in chunks], "section_summaries": summaries}
             destination = _artifact_path(self.settings.processed_path, document_id, revision)
-            await asyncio.to_thread(_write_artifact, destination, artifact)
+            write = asyncio.create_task(asyncio.to_thread(_write_artifact, destination, artifact))
+            try:
+                await asyncio.shield(write)
+            except asyncio.CancelledError:
+                # Cleanup must run after the thread has finished replacing the artifact.
+                await asyncio.gather(write, return_exceptions=True)
+                raise
             if self.guard is not None:
                 await asyncio.to_thread(self.guard.confirm, admitted.source)
             self._finish_stats(stats, started, "ready")
-            await asyncio.to_thread(self.documents.publish, document_id, revision, pages=parsed.page_count,
-                                    summary="\n\n".join(item["summary"] for item in summaries), stats=stats)
+            publication = asyncio.create_task(asyncio.to_thread(
+                self.documents.publish, document_id, revision, pages=parsed.page_count,
+                summary="\n\n".join(item["summary"] for item in summaries), stats=stats,
+            ))
+            try:
+                await asyncio.shield(publication)
+            except asyncio.CancelledError:
+                # Once publication commits, preserve the ready record and its points on shutdown.
+                stopping = True
+                await publication
         except (Exception, asyncio.CancelledError) as error:
             if isinstance(error, GeminiError):
                 code = f"gemini_{error.code}"
@@ -271,6 +317,8 @@ class Ingestion:
                 stats["warnings"].append(f"cleanup_deferred:{type(cleanup_error).__name__}")
             if isinstance(error, asyncio.CancelledError):
                 raise
+        if stopping:
+            raise asyncio.CancelledError
         return stats
 
     def _finish_stats(self, stats: dict, started: float, status: str) -> None:

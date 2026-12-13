@@ -12,9 +12,10 @@ dependencies = [
     "pydantic>=2,<3",
     "pydantic-settings>=2.16,<3",
     "pymupdf>=1.26,<2",
+    "python-multipart>=0.0.22,<1",
     "qdrant-client>=1.20,<2",
     "uvicorn>=0.56,<1",
 ]
 
 [dependency-groups]
-dev = ["pytest>=9.2,<10"]
+dev = ["pytest>=9.2,<10", "pyyaml>=6,<7"]

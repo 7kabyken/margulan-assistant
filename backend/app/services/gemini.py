@@ -30,6 +30,14 @@ ErrorCode = Literal[
 ]
 
 
+def embedding_input(text: str) -> str:
+    raw = text.encode("utf-8")
+    if len(raw) <= EMBEDDING_MAX_INPUT_BYTES:
+        return text
+    prefix = raw[:EMBEDDING_MAX_INPUT_BYTES].decode("utf-8", errors="ignore")
+    return prefix.rsplit(" ", 1)[0] or prefix
+
+
 class GeminiUsage:
     def __init__(self):
         self.attempts: Counter[str] = Counter()

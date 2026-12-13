@@ -225,22 +225,31 @@ def _parse_pdf(content: bytes) -> ParsedDocument:
         raise ParseError("invalid_pdf") from error
 
 
-def parse_document(content: bytes, format: str) -> ParsedDocument:
+def check_format(content: bytes, format: str) -> str:
     if format == "pdf":
-        return _parse_pdf(content)
+        if not content.startswith(b"%PDF-"):
+            raise ParseError("format_mismatch")
+        return ""
     try:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ParseError("invalid_utf8") from None
     if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", text) or text.startswith("%PDF-"):
         raise ParseError("format_mismatch")
+    if format == "html" and not _HTML.match(text) or format == "txt" and _HTML.match(text):
+        raise ParseError("format_mismatch")
+    return text
+
+
+def parse_document(content: bytes, format: str) -> ParsedDocument:
+    if format == "pdf":
+        return _parse_pdf(content)
+    text = check_format(content, format)
     if format == "html":
-        if not _HTML.match(text):
-            raise ParseError("format_mismatch")
         return _parse_html(text)
     if format == "md":
         return _parse_html(MarkdownIt("commonmark", {"html": False}).enable("table").render(text))
-    if format != "txt" or _HTML.match(text):
+    if format != "txt":
         raise ParseError("format_mismatch")
     builder = _Builder()
     for block in re.split(r"\n\s*\n|\n(?=\s*(?:\d+(?:\.\d+)*[.)]\s|Глава\b|Раздел\b|Приложение\b))", text):

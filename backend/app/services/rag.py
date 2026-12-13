@@ -1,6 +1,5 @@
 import json
 import re
-import unicodedata
 from collections.abc import Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -12,9 +11,10 @@ from app.core.auth import check_operator
 from app.core.config import Settings
 from app.schemas.rag import (
     AnalysisStatus, AnswerStatus, ChatRequest, ChatResponse, Claim, DebugTrace, RetrievalTrace, SearchOptions,
+    clean_user_text,
 )
 from app.services.admission import AdmissionError
-from app.services.gemini import EMBEDDING_MAX_INPUT_BYTES, GeminiAdapter, GeminiError, GeminiUsage, request_usage
+from app.services.gemini import GeminiAdapter, GeminiError, GeminiUsage, embedding_input, request_usage
 from app.services.rag_evidence import (
     INJECTION, Draft, Interpretation, InvalidEvidence, QueryRewrite, SemanticReview, VerifiedFact,
     verify_claims, verify_quotes,
@@ -139,22 +139,6 @@ class RAGAudit:
         return str(error)
 
 
-def _clean(text: str) -> str:
-    normalized = unicodedata.normalize("NFC", text)
-    if any(unicodedata.category(c) in ("Cs", "Cc") and not c.isspace() for c in normalized):
-        raise ValueError("Invalid question characters")
-    visible = "".join(c for c in normalized if unicodedata.category(c) != "Cf")
-    return " ".join(visible.split())
-
-
-def _embedding_input(text: str) -> str:
-    raw = text.encode("utf-8")
-    if len(raw) <= EMBEDDING_MAX_INPUT_BYTES:
-        return text
-    prefix = raw[:EMBEDDING_MAX_INPUT_BYTES].decode("utf-8", errors="ignore")
-    return prefix.rsplit(" ", 1)[0] or prefix
-
-
 def _json(data: dict) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
@@ -187,11 +171,11 @@ class RAGService:
 
     async def _search_query(self, request: ChatRequest, question: str, trace: RAGAudit) -> str:
         if len(question) > 120 or not (_FOLLOWUP.search(question) or len(question.split()) <= 3):
-            return _embedding_input(question)
-        prior = [_clean(turn.content) for turn in request.history if turn.role == "user"]
+            return embedding_input(question)
+        prior = [clean_user_text(turn.content) for turn in request.history if turn.role == "user"]
         prior = [turn for turn in prior if turn and not (_PERSONAL.search(turn) or INJECTION.search(turn))]
         if not prior:
-            return _embedding_input(question)
+            return embedding_input(question)
         prompt = {"question": question, "past_user_questions": prior[-3:]}
         try:
             with trace.time("query_rewrite"):
@@ -200,15 +184,18 @@ class RAGService:
             if error.code != "invalid_output":
                 raise
             # The original query remains safe if the optional rewrite is malformed.
-            return _embedding_input(question)
-        query = _clean(rewritten.query)
+            return embedding_input(question)
+        try:
+            query = clean_user_text(rewritten.query)
+        except ValueError:
+            return embedding_input(question)
         if not query or _PERSONAL.search(query) or INJECTION.search(query):
-            return _embedding_input(question)
-        return _embedding_input(query)
+            return embedding_input(question)
+        return embedding_input(query)
 
     async def _answer(self, request: ChatRequest, trace: RAGAudit) -> ChatResponse:
         request_id = uuid4()
-        question = _clean(request.question)
+        question = clean_user_text(request.question)
         if not question:
             raise ValueError("Question must contain text")
         language = int(request.language == "kk" or (request.language == "auto" and bool(_KK.search(question))))

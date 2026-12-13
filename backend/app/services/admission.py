@@ -102,6 +102,14 @@ class AdmissionGuard:
             approved[source_id] = source
         return approved
 
+    def for_digest(self, digest: str) -> tuple[CorpusSource, NewDocument]:
+        _, entries = self._load()
+        matches = [row for row in entries.values() if row.get("sha256") == digest]
+        if len(matches) != 1:
+            raise AdmissionError("source_not_approved")
+        source, document, _ = self._metadata(matches[0])
+        return source, document
+
     def admit(self, source_id: str) -> AdmittedDocument:
         _, entries = self._load()
         if source_id not in entries:
