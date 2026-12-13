@@ -1,8 +1,10 @@
 import asyncio
 import json
 import math
+from collections import Counter
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Annotated, Literal, TypeVar
@@ -26,6 +28,25 @@ ErrorCode = Literal[
     "invalid_input", "invalid_output", "credentials_rejected", "model_unavailable",
     "request_rejected", "rate_limited", "timeout", "unavailable",
 ]
+
+
+class GeminiUsage:
+    def __init__(self):
+        self.attempts: Counter[str] = Counter()
+        self.statuses: Counter[int] = Counter()
+
+
+request_usage: ContextVar[GeminiUsage | None] = ContextVar("gemini_request_usage", default=None)
+
+
+async def _count_attempt(request: httpx.Request) -> None:
+    if (usage := request_usage.get()) is not None:
+        usage.attempts[request.url.path.rsplit(":", 1)[-1]] += 1
+
+
+async def _count_status(response: httpx.Response) -> None:
+    if (usage := request_usage.get()) is not None:
+        usage.statuses[response.status_code] += 1
 
 
 class GeminiError(RuntimeError):
@@ -243,7 +264,10 @@ async def open_gemini(
         yield None
         return
 
-    async with httpx.AsyncClient(timeout=settings.api_timeout_seconds, event_hooks=event_hooks) as transport:
+    hooks = {event: list(callbacks) for event, callbacks in (event_hooks or {}).items()}
+    hooks.setdefault("request", []).append(_count_attempt)
+    hooks.setdefault("response", []).append(_count_status)
+    async with httpx.AsyncClient(timeout=settings.api_timeout_seconds, event_hooks=hooks) as transport:
         options = types.HttpOptions(
             base_url="https://generativelanguage.googleapis.com/",
             api_version="v1beta",

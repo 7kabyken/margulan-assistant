@@ -87,7 +87,7 @@ def _write_artifact(path: Path, value: dict) -> None:
             temporary.unlink(missing_ok=True)
 
 
-def _revision(source: CorpusSource, settings: Settings) -> str:
+def index_revision(source: CorpusSource, settings: Settings) -> str:
     values = (
         _PIPELINE_VERSION, source.provenance["sha256"], source.provenance,
         settings.gemini_embedding_model, settings.gemini_embedding_dimensions, settings.gemini_generation_model,
@@ -136,7 +136,7 @@ async def recover_ingestion(
     documents: DocumentRepository, vectors: VectorRepository, settings: Settings, guard: AdmissionGuard,
 ) -> bool:
     try:
-        approved = {source_id: _revision(source, settings)
+        approved = {source_id: index_revision(source, settings)
                     for source_id, source in (await asyncio.to_thread(guard.approvals)).items()}
     except AdmissionError:
         approved = None
@@ -168,7 +168,7 @@ class Ingestion:
     async def _ingest(self, admitted: AdmittedDocument) -> dict:
         started = monotonic()
         existing = await asyncio.to_thread(self.documents.by_hash, admitted.digest)
-        revision = _revision(admitted.source, self.settings)
+        revision = index_revision(admitted.source, self.settings)
         if existing is not None and existing["source_id"] != admitted.source.source_id:
             raise IngestionError("duplicate_source_content")
         if existing is not None and existing["index_revision"] == revision and existing["status"] == "ready":
@@ -299,7 +299,7 @@ class Ingestion:
             raise IngestionError("document_not_ready")
         document_id, revision = existing["id"], existing["index_revision"]
         active = await asyncio.to_thread(self.documents.ready_revisions)
-        if (document_id, revision) not in active or revision != _revision(admitted.source, self.settings):
+        if (document_id, revision) not in active or revision != index_revision(admitted.source, self.settings):
             raise IngestionError("inactive_revision")
 
         def read_files():

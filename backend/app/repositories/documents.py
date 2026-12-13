@@ -50,6 +50,22 @@ class CorpusSource:
     provenance: dict
 
 
+@dataclass(frozen=True)
+class ReadyDocument:
+    id: str
+    index_revision: str
+    source_id: str
+    source_scope: Literal["national", "university"]
+    title: str
+    source_url: str | None
+    share_original: bool
+    version: str | None
+    temporal_status: Literal["unknown", "verified_current"]
+    temporal_checked_at: str | None
+    valid_from: str | None
+    valid_until: str | None
+
+
 class DocumentRepository:
     def __init__(self, path: Path):
         self.path = path
@@ -247,3 +263,21 @@ class DocumentRepository:
                 {"today": today},
             )
             return tuple((row["id"], row["index_revision"]) for row in rows)
+
+    def ready_corpus(self) -> tuple[ReadyDocument, ...]:
+        today = datetime.now(UTC).date().isoformat()
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"""
+                SELECT d.id, d.index_revision, i.source_id, i.source_scope, d.title, d.source_url,
+                       d.share_original, d.version, d.temporal_status, d.temporal_checked_at,
+                       d.valid_from, d.valid_until
+                FROM documents d JOIN ingestion i ON i.document_id = d.id
+                WHERE {_READY} AND temporal_status <> 'archived'
+                AND (valid_from IS NULL OR valid_from <= :today)
+                AND (valid_until IS NULL OR valid_until >= :today)
+                ORDER BY d.id
+                """,
+                {"today": today},
+            )
+            return tuple(ReadyDocument(**row) for row in rows)

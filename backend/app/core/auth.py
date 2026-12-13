@@ -14,17 +14,18 @@ class OperatorUnauthorized(Exception):
     pass
 
 
+def check_operator(configured: str, supplied: str | None) -> None:
+    if not configured.strip() or supplied is None or not compare_digest(configured.encode(), supplied.encode()):
+        raise OperatorUnauthorized
+
+
 async def require_operator(
     request: Request, supplied: Annotated[str | None, Security(_operator_key)]
 ) -> None:
     configured = request.app.state.settings.operator_token.get_secret_value()
-    if (
-        not configured.strip()
-        or supplied is None
-        or len(request.headers.getlist(OPERATOR_HEADER)) != 1
-        or not compare_digest(configured.encode(), supplied.encode())
-    ):
+    if len(request.headers.getlist(OPERATOR_HEADER)) != 1:
         raise OperatorUnauthorized
+    check_operator(configured, supplied)
 
 
 async def operator_error(_request: Request, _error: OperatorUnauthorized) -> JSONResponse:
