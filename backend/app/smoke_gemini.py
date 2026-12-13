@@ -1,75 +1,58 @@
+import asyncio
 import math
 from typing import Literal
 
-from google import genai
-from google.genai import errors, types
 from pydantic import BaseModel
 
 from app.core.config import Settings
+from app.services.gemini import GeminiError, open_gemini
 
-SMOKE_TEXT = "This is a connectivity check."
+SMOKE_TEXT = "A reading room opens at 9 a.m. on weekdays. Visitors may borrow up to two books."
 
 
 class SmokeResult(BaseModel):
     status: Literal["ok"]
 
 
-def main() -> int:
-    settings = Settings()
-    key = settings.gemini_api_key.get_secret_value().strip()
-    if not key:
-        print("BLOCKED: GEMINI_API_KEY is missing. Configure it in the local .env.")
-        return 2
-
+async def main() -> int:
     stage = "client setup"
     try:
-        with genai.Client(
-            api_key=key,
-            vertexai=False,
-            http_options=types.HttpOptions(timeout=round(settings.api_timeout_seconds * 1000)),
-        ) as client:
+        settings = Settings()
+        async with open_gemini(settings) as adapter:
+            if adapter is None:
+                print("BLOCKED: GEMINI_API_KEY is missing. Configure it in the local .env.")
+                return 2
+
+            stage = "model metadata"
+            await adapter.verify_models()
+            print("PASS: model metadata")
+
             stage = "generation"
-            result = client.models.generate_content(
-                model=settings.gemini_generation_model,
-                contents="Reply with the word OK.",
-            )
-            if not (result.text or "").strip():
-                raise ValueError("Empty generation")
+            await adapter.generate_text("Reply with the word OK.")
             print("PASS: generation")
 
             stage = "structured output"
-            result = client.models.generate_content(
-                model=settings.gemini_generation_model,
-                contents='Return a JSON object with status "ok".',
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_json_schema=SmokeResult.model_json_schema(),
-                ),
-            )
-            SmokeResult.model_validate_json(result.text or "")
+            await adapter.generate_structured('Return a JSON object with status "ok".', SmokeResult)
             print("PASS: structured output")
 
-            for task_type in ("RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"):
-                stage = task_type
-                result = client.models.embed_content(
-                    model=settings.gemini_embedding_model,
-                    contents=SMOKE_TEXT,
-                    config=types.EmbedContentConfig(
-                        task_type=task_type,
-                        output_dimensionality=settings.gemini_embedding_dimensions,
-                    ),
-                )
-                embeddings = result.embeddings or []
-                values = (embeddings[0].values or []) if len(embeddings) == 1 else []
-                if (
-                    len(values) != settings.gemini_embedding_dimensions
-                    or not all(map(math.isfinite, values))
-                    or not any(values)
-                ):
-                    raise ValueError("Invalid embedding")
-                print(f"PASS: {task_type} ({len(values)} dimensions)")
-    except errors.APIError as error:
-        print(f"FAIL: {stage} (Gemini HTTP {error.code})")
+            stage = "summarization"
+            await adapter.summarize_text(SMOKE_TEXT)
+            print("PASS: summarization (validated summary, category and keywords)")
+
+            stage = "document embeddings"
+            documents = await adapter.embed_documents([SMOKE_TEXT, "The books are on the second shelf."])
+            if len(documents) != 2 or any(not math.isclose(math.hypot(*v), 1.0) for v in documents):
+                raise GeminiError("invalid_output")
+            print(f"PASS: RETRIEVAL_DOCUMENT (2 vectors, {settings.gemini_embedding_dimensions} dimensions)")
+
+            stage = "query embedding"
+            query = await adapter.embed_query("When does the reading room open?")
+            if not math.isclose(math.hypot(*query), 1.0):
+                raise GeminiError("invalid_output")
+            print(f"PASS: RETRIEVAL_QUERY ({settings.gemini_embedding_dimensions} dimensions)")
+    except GeminiError as error:
+        status = f", Gemini HTTP {error.provider_status}" if error.provider_status is not None else ""
+        print(f"FAIL: {stage} ({error.code}{status})")
         return 1
     except Exception as error:
         print(f"FAIL: {stage} ({type(error).__name__})")
@@ -78,4 +61,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(asyncio.run(main()))

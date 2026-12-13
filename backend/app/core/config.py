@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, StringConstraints, field_validator
+from pydantic import Field, PositiveInt, SecretStr, StringConstraints, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -20,10 +20,11 @@ class Settings(BaseSettings):
     app_name: str = "Margulan Assistant"
     gemini_api_key: SecretStr = SecretStr("")
     operator_token: SecretStr = SecretStr("")
-    gemini_generation_model: str = "gemini-3.5-flash-lite"
+    gemini_generation_model: NonBlank = "gemini-3.5-flash-lite"
     gemini_embedding_model: NonBlank = "gemini-embedding-001"
     gemini_embedding_dimensions: PositiveInt = 768
-    api_timeout_seconds: PositiveFloat = 30
+    api_timeout_seconds: float = Field(default=30, gt=0, allow_inf_nan=False)
+    api_max_retries: int = Field(default=2, ge=0, le=5)
     database_path: Path = Path("data/margulan.db")
     qdrant_path: Path = Path("data/qdrant")
     qdrant_collection: NonBlank = "margulan_chunks"

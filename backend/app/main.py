@@ -11,6 +11,7 @@ from app.core.config import Settings
 from app.repositories.documents import DocumentRepository
 from app.repositories.files import FileStore
 from app.repositories.vectors import local_vectors
+from app.services.gemini import open_gemini
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +29,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             documents = None
         app.state.documents = documents
         app.state.files = FileStore(settings.documents_path, settings.max_upload_size_mb * 1024**2)
-        async with local_vectors(settings) as vectors:
+        async with local_vectors(settings) as vectors, open_gemini(settings) as gemini:
             app.state.vectors = vectors
-            yield
+            app.state.gemini = gemini
+            try:
+                yield
+            finally:
+                app.state.gemini = None
 
     app = FastAPI(title=settings.app_name, lifespan=lifespan)
     app.state.settings = settings

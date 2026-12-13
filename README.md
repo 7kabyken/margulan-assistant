@@ -48,7 +48,13 @@ uv run --locked python -m pytest -q
 uv run --locked python -m app.smoke_gemini
 ```
 
-Для live smoke добавьте реальный `GEMINI_API_KEY` в корневой `.env`. Скрипт проверяет обычную генерацию, ответ по JSON Schema и векторы заданной размерности с обоими retrieval task types. При отсутствии ключа он выводит `BLOCKED` и завершается с кодом 2. В health поле `gemini_configured` показывает наличие ключа. Доступность моделей и квота проверяются отдельным live smoke. Корневой `.env` игнорируется Git, `GEMINI_API_KEY` и `OPERATOR_TOKEN` предназначены для backend. [Structured outputs Gemini](https://ai.google.dev/gemini-api/docs/structured-output) · [Эмбеддинги Gemini](https://ai.google.dev/gemini-api/docs/embeddings)
+Для live smoke добавьте реальный `GEMINI_API_KEY` в корневой `.env`. Скрипт проверяет метаданные обеих моделей, текстовую генерацию, ответ по JSON Schema, суммаризацию и оба типа эмбеддингов на коротких тестовых текстах. При отсутствии ключа он выводит `BLOCKED` и завершается с кодом 2. Успешные вызовы подтверждают доступность проверенных операций для конкретного проекта. Численные лимиты видны в Google AI Studio. В health поле `gemini_configured` показывает только наличие ключа. Корневой `.env` игнорируется Git. [Structured outputs Gemini](https://ai.google.dev/gemini-api/docs/structured-output) · [Квоты Gemini API](https://ai.google.dev/gemini-api/docs/rate-limits)
+
+Если проверки выполняются в Docker из-за ограничения Windows, замените финальную команду `exec uv run --locked uvicorn ...` в `$runBackend` на `exec uv run --locked python -m app.smoke_gemini`. Корневой `.env` читается из подключённой папки репозитория.
+
+Backend создаёт один асинхронный адаптер Gemini на время работы FastAPI. `API_TIMEOUT_SECONDS` ограничивает суммарное время одного обращения к SDK с повторами и паузами. `API_MAX_RETRIES` задаёт число дополнительных попыток при временных сбоях, включая HTTP 429. Если срок из `Retry-After` выходит за бюджет, адаптер возвращает ошибку. В ошибку входят служебный код и HTTP-статус провайдера.
+
+Для M4 суммаризация принимает один текстовый раздел или порцию до 64 000 байт UTF-8. `embed_documents` отправляет по восемь текстов за запрос, `embed_query` — один. Локальный предел 2 000 байт UTF-8 на вход эмбеддинга используется как консервативное ограничение для модели с лимитом 2 048 токенов. M4 должен учитывать этот предел при разбиении текста и добавлении заголовков. Эмбеддинги обоих типов используют одну модель и размерность 768, возвращаются после проверки и L2-нормализации. Смена модели эмбеддингов требует отдельного согласования и переиндексации. [Лимиты Gemini Embedding](https://ai.google.dev/gemini-api/docs/models/gemini-embedding-001) · [Типы задач эмбеддингов](https://ai.google.dev/gemini-api/docs/embeddings#supported-task-types)
 
 Сборка и строгая проверка TypeScript из папки `frontend`.
 
