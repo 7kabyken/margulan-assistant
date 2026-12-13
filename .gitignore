@@ -6,6 +6,8 @@ __pycache__/
 .pytest_cache/
 node_modules/
 dist/
+/frontend/test-results/
+/frontend/playwright-report/
 *.pyc
 *.db
 *.db-wal
