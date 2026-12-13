@@ -26,7 +26,15 @@
       "excerpt_display_authorized": false,
       "share_original": false,
       "indexed": false,
-      "source_scope": "university"
+      "source_scope": "university",
+      "admission_review": {
+        "checked_on": "2026-12-13",
+        "factual_brief_id": "KB-011",
+        "quotation": "article_19_case_by_case",
+        "full_text_to_gemini": "basis_not_established",
+        "github_original": "not_cleared",
+        "notes": "Публичная академическая политика содержит подписной титул. Действие редакции и основание передачи полного текста не установлены."
+      }
     },
     {
       "id": "KB-002",
@@ -50,7 +58,15 @@
       "excerpt_display_authorized": false,
       "share_original": false,
       "indexed": false,
-      "source_scope": "university"
+      "source_scope": "university",
+      "admission_review": {
+        "checked_on": "2026-12-13",
+        "factual_brief_id": "KB-012",
+        "quotation": "article_19_historical_only",
+        "full_text_to_gemini": "archived_basis_not_established",
+        "github_original": "not_cleared",
+        "notes": "PDF 2025/26 устарел для текущего календаря и содержит фотографии. Для новой справки использованы только даты из выпуска 2026/27."
+      }
     },
     {
       "id": "KB-003",
@@ -75,7 +91,15 @@
       "excerpt_display_authorized": false,
       "share_original": false,
       "indexed": false,
-      "source_scope": "university"
+      "source_scope": "university",
+      "admission_review": {
+        "checked_on": "2026-12-13",
+        "factual_brief_id": "KB-013",
+        "quotation": "withheld_while_on_hold",
+        "full_text_to_gemini": "hold_explicit_copy_restriction",
+        "github_original": "not_cleared",
+        "notes": "Запрет несанкционированного копирования. Версия 2 устарела, текст версии 3 требует авторизованного доступа. Справка основана на открытых страницах, отдельно от положения."
+      }
     },
     {
       "id": "KB-004",
@@ -98,7 +122,15 @@
       "excerpt_display_authorized": false,
       "share_original": false,
       "indexed": false,
-      "source_scope": "university"
+      "source_scope": "university",
+      "admission_review": {
+        "checked_on": "2026-12-13",
+        "factual_brief_id": "KB-014",
+        "quotation": "withheld_while_on_hold",
+        "full_text_to_gemini": "hold_explicit_copy_restriction",
+        "github_original": "not_cleared",
+        "notes": "Запрет несанкционированного копирования, подписные страницы и неподтверждённая актуальность. Справка основана на открытой навигации сайта, отдельно от положения."
+      }
     },
     {
       "id": "KB-005",
@@ -120,7 +152,15 @@
       "excerpt_display_authorized": false,
       "share_original": false,
       "indexed": false,
-      "source_scope": "university"
+      "source_scope": "university",
+      "admission_review": {
+        "checked_on": "2026-12-13",
+        "factual_brief_id": "KB-015",
+        "quotation": "article_19_case_by_case",
+        "full_text_to_gemini": "basis_not_established",
+        "github_original": "not_cleared",
+        "notes": "Открытая страница содержит общий пример. Допущены самостоятельно описанные факты об области применимости и порядке уточнения, без копирования таблицы."
+      }
     },
     {
       "id": "KB-006",
@@ -144,7 +184,15 @@
       "excerpt_display_authorized": false,
       "share_original": false,
       "indexed": false,
-      "source_scope": "university"
+      "source_scope": "university",
+      "admission_review": {
+        "checked_on": "2026-12-13",
+        "factual_brief_id": "KB-016",
+        "quotation": "article_19_historical_only",
+        "full_text_to_gemini": "archived_basis_not_established",
+        "github_original": "not_cleared",
+        "notes": "Дедлайн истёк. Самостоятельная справка предназначена для исторической проверки, активная загрузка закрыта."
+      }
     },
     {
       "id": "KB-007",
@@ -166,7 +214,15 @@
       "excerpt_display_authorized": false,
       "share_original": false,
       "indexed": false,
-      "source_scope": "university"
+      "source_scope": "university",
+      "admission_review": {
+        "checked_on": "2026-12-13",
+        "factual_brief_id": "KB-017",
+        "quotation": "article_19_case_by_case",
+        "full_text_to_gemini": "basis_not_established",
+        "github_original": "not_cleared",
+        "notes": "Использованы отдельные факты о служебных линиях и часах работы. Сведения датированы, полная таблица не воспроизводится."
+      }
     },
     {
       "id": "KB-008",
@@ -315,7 +371,250 @@
         "limits": "Допуск относится к очищенному тексту выбранных правил и приложений. Официальные тексты не являются объектами авторского права. Оформление сайта, подписные блоки, личные данные и материалы третьих лиц в допуск не входят."
       },
       "indexed": false
+    },
+    {
+      "id": "KB-011",
+      "title": "Фактографическая справка о разделах академической политики",
+      "format": "md",
+      "url": "https://ppu.edu.kz/ru/studentu/",
+      "source_references": [
+        "https://ppu.edu.kz/ru/studentu/",
+        "https://ppu.edu.kz/doc/2025/mart/170325/%2B%2B%2B17.03.%202025%20%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%20%D0%BD%D0%B0%20%D0%BF%D0%B5%D1%80%D0%B5%D0%B2%D0%BE%D0%B4%20%D0%90%D0%BA%D0%B0%D0%B4%D0%B5%D0%BC%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D0%BB%D0%B8%D1%82%D0%B8%D0%BA%D0%B0%20%D0%9F%D0%9F%D0%A3%202021%2021.04.2023%20%281%29.pdf#page=2",
+        "https://ppu.edu.kz/ru/departament-po-akademiceskim-voprosam/"
+      ],
+      "source_scope": "university",
+      "source_type": "project_fact_brief",
+      "related_source_id": "KB-001",
+      "category": "academic",
+      "status": "approved",
+      "temporal_status": "unknown",
+      "temporal_checked_on": "2026-12-13",
+      "notes": "Навигация по публичной копии. Сроки и действие редакции не установлены.",
+      "local_path": "data/briefs/KB-011_academic_policy_navigation.md",
+      "local_format": "md",
+      "local_pages": null,
+      "sha256": "086846fcd81e046967021cf883421a386b1a2cfb3dc6ea228286a15c2f131cd3",
+      "local_text_status": "present",
+      "processing_authorized": true,
+      "excerpt_display_authorized": true,
+      "share_original": false,
+      "github_publication_allowed": true,
+      "processing_basis": {
+        "type": "independently_written_public_facts",
+        "law": "Закон РК от 10.06.1996 № 6-I «Об авторском праве и смежных правах», п. 4 ст. 6 и подп. 4 ст. 8",
+        "url": "https://old.adilet.zan.kz/rus/docs/Z960000006_",
+        "limits": "Основание относится к собственному тексту справки и фактам со ссылками. Полный текст, иллюстрации и оформление университетского первоисточника в допуск не входят."
+      },
+      "indexed": false
+    },
+    {
+      "id": "KB-012",
+      "title": "Фактографическая справка о сессиях в 2026/27 учебном году",
+      "format": "md",
+      "url": "https://ppu.edu.kz/doc/2026/avgust/2608/26.08.2025%D0%93%20%D0%9F%D0%A3%D0%A2%D0%95%D0%92%D0%9E%D0%94%D0%98%D0%A2%D0%95%D0%9B%D0%AC%20%D0%9D%D0%90%20%D0%A0%D0%A3%D0%A1%D0%A1.pdf#page=12",
+      "source_references": [
+        "https://ppu.edu.kz/doc/2026/avgust/2608/26.08.2025%D0%93%20%D0%9F%D0%A3%D0%A2%D0%95%D0%92%D0%9E%D0%94%D0%98%D0%A2%D0%95%D0%9B%D0%AC%20%D0%9D%D0%90%20%D0%A0%D0%A3%D0%A1%D0%A1.pdf#page=12",
+        "https://ppu.edu.kz/ru/vaznyie-materialyi-dlya-novyix-studentov/"
+      ],
+      "source_scope": "university",
+      "source_type": "project_fact_brief",
+      "related_source_id": "KB-002",
+      "category": "academic",
+      "status": "approved",
+      "temporal_status": "verified_current",
+      "temporal_checked_on": "2026-12-13",
+      "notes": "Выбранные периоды общего календаря 2026/27. Для отдельного экзамена применяется расписание группы.",
+      "local_path": "data/briefs/KB-012_academic_calendar_2026_27.md",
+      "local_format": "md",
+      "local_pages": null,
+      "sha256": "824948b9b35b5b975205d217a87c7e1c785996dd70a42d5dd9f3cf85573d6a31",
+      "local_text_status": "present",
+      "processing_authorized": true,
+      "excerpt_display_authorized": true,
+      "share_original": false,
+      "github_publication_allowed": true,
+      "processing_basis": {
+        "type": "independently_written_public_facts",
+        "law": "Закон РК от 10.06.1996 № 6-I «Об авторском праве и смежных правах», п. 4 ст. 6 и подп. 4 ст. 8",
+        "url": "https://old.adilet.zan.kz/rus/docs/Z960000006_",
+        "limits": "Основание относится к собственному тексту справки и фактам со ссылками. Полный текст, иллюстрации и оформление университетского первоисточника в допуск не входят."
+      },
+      "indexed": false,
+      "academic_year": "2026/27",
+      "valid_from": "2026-09-01",
+      "valid_until": "2027-08-27"
+    },
+    {
+      "id": "KB-013",
+      "title": "Фактографическая справка о подаче заявки в Дом студентов",
+      "format": "md",
+      "url": "https://ppu.edu.kz/ru/zaselenie-v-obsezitie/",
+      "source_references": [
+        "https://ppu.edu.kz/ru/zaselenie-v-obsezitie/",
+        "https://ppu.edu.kz/ru/smk-table-page"
+      ],
+      "source_scope": "university",
+      "source_type": "project_fact_brief",
+      "related_source_id": "KB-003",
+      "category": "campus_life",
+      "status": "approved",
+      "temporal_status": "unknown",
+      "temporal_checked_on": "2026-12-13",
+      "notes": "Только открытые каналы подачи и запись общедоступного реестра. Условия положения версии 3 не оценивались.",
+      "local_path": "data/briefs/KB-013_student_housing_application.md",
+      "local_format": "md",
+      "local_pages": null,
+      "sha256": "24e1b100d314d1d36672c8fa5c13bd7f03dcd2ef029350d6c1656fcbc06b171c",
+      "local_text_status": "present",
+      "processing_authorized": true,
+      "excerpt_display_authorized": true,
+      "share_original": false,
+      "github_publication_allowed": true,
+      "processing_basis": {
+        "type": "independently_written_public_facts",
+        "law": "Закон РК от 10.06.1996 № 6-I «Об авторском праве и смежных правах», п. 4 ст. 6 и подп. 4 ст. 8",
+        "url": "https://old.adilet.zan.kz/rus/docs/Z960000006_",
+        "limits": "Основание относится к собственному тексту справки и фактам со ссылками. Полный текст, иллюстрации и оформление университетского первоисточника в допуск не входят."
+      },
+      "indexed": false
+    },
+    {
+      "id": "KB-014",
+      "title": "Фактографическая справка о выборе направления академической мобильности",
+      "format": "md",
+      "url": "https://ppu.edu.kz/ru/academic-mobility/",
+      "source_references": [
+        "https://ppu.edu.kz/ru/academic-mobility/",
+        "https://ppu.edu.kz/ru/isxodyasaya"
+      ],
+      "source_scope": "university",
+      "source_type": "project_fact_brief",
+      "related_source_id": "KB-004",
+      "category": "mobility",
+      "status": "approved",
+      "temporal_status": "unknown",
+      "temporal_checked_on": "2026-12-13",
+      "notes": "Навигация по открытым разделам без пересказа положения на hold.",
+      "local_path": "data/briefs/KB-014_outgoing_mobility_navigation.md",
+      "local_format": "md",
+      "local_pages": null,
+      "sha256": "93c87dfc4b270dfbfb82d5a069825e10c9a17599a38082127cdeeb18143aad5e",
+      "local_text_status": "present",
+      "processing_authorized": true,
+      "excerpt_display_authorized": true,
+      "share_original": false,
+      "github_publication_allowed": true,
+      "processing_basis": {
+        "type": "independently_written_public_facts",
+        "law": "Закон РК от 10.06.1996 № 6-I «Об авторском праве и смежных правах», п. 4 ст. 6 и подп. 4 ст. 8",
+        "url": "https://old.adilet.zan.kz/rus/docs/Z960000006_",
+        "limits": "Основание относится к собственному тексту справки и фактам со ссылками. Полный текст, иллюстрации и оформление университетского первоисточника в допуск не входят."
+      },
+      "indexed": false
+    },
+    {
+      "id": "KB-015",
+      "title": "Фактографическая справка о подготовке к выезду на обучение",
+      "format": "md",
+      "url": "https://ppu.edu.kz/ru/algoritm-podgotovki-dokumentov",
+      "source_references": [
+        "https://ppu.edu.kz/ru/algoritm-podgotovki-dokumentov"
+      ],
+      "source_scope": "university",
+      "source_type": "project_fact_brief",
+      "related_source_id": "KB-005",
+      "category": "mobility",
+      "status": "approved",
+      "temporal_status": "unknown",
+      "temporal_checked_on": "2026-12-13",
+      "notes": "Общий пример подготовки. Визовые требования зависят от страны и принимающего вуза.",
+      "local_path": "data/briefs/KB-015_mobility_preparation.md",
+      "local_format": "md",
+      "local_pages": null,
+      "sha256": "341919a745937b061c934f892c855ddd1b13d22f600287eb87a06aaa14bc8f38",
+      "local_text_status": "present",
+      "processing_authorized": true,
+      "excerpt_display_authorized": true,
+      "share_original": false,
+      "github_publication_allowed": true,
+      "processing_basis": {
+        "type": "independently_written_public_facts",
+        "law": "Закон РК от 10.06.1996 № 6-I «Об авторском праве и смежных правах», п. 4 ст. 6 и подп. 4 ст. 8",
+        "url": "https://old.adilet.zan.kz/rus/docs/Z960000006_",
+        "limits": "Основание относится к собственному тексту справки и фактам со ссылками. Полный текст, иллюстрации и оформление университетского первоисточника в допуск не входят."
+      },
+      "indexed": false
+    },
+    {
+      "id": "KB-016",
+      "title": "Историческая справка о конкурсе Erasmus+ 2024 года",
+      "format": "md",
+      "url": "https://ppu.edu.kz/ru/obyavlyaetsya-konkurs-na-akademiceskuyu-mobilnost",
+      "source_references": [
+        "https://ppu.edu.kz/ru/obyavlyaetsya-konkurs-na-akademiceskuyu-mobilnost"
+      ],
+      "source_scope": "university",
+      "source_type": "project_fact_brief",
+      "related_source_id": "KB-006",
+      "category": "mobility",
+      "status": "archive",
+      "temporal_status": "archived",
+      "temporal_checked_on": "2026-12-13",
+      "notes": "Дедлайн 2024-03-13. Справка для будущего исторического теста, вне активной загрузки.",
+      "local_path": "data/briefs/KB-016_erasmus_2024_archive.md",
+      "local_format": "md",
+      "local_pages": null,
+      "sha256": "e2dca49d29c4023751169100cb59c6f710f9708281144bdf09da8f266b23b1d5",
+      "local_text_status": "present",
+      "processing_authorized": false,
+      "excerpt_display_authorized": false,
+      "share_original": false,
+      "github_publication_allowed": true,
+      "processing_basis": {
+        "type": "independently_written_public_facts",
+        "law": "Закон РК от 10.06.1996 № 6-I «Об авторском праве и смежных правах», п. 4 ст. 6 и подп. 4 ст. 8",
+        "url": "https://old.adilet.zan.kz/rus/docs/Z960000006_",
+        "limits": "Основание относится к собственному тексту справки и фактам со ссылками. Полный текст, иллюстрации и оформление университетского первоисточника в допуск не входят. Историческая справка исключена из активного ingestion."
+      },
+      "indexed": false,
+      "academic_year": "2024/25",
+      "application_deadline": "2024-03-13"
+    },
+    {
+      "id": "KB-017",
+      "title": "Фактографическая справка о служебных контактах для студентов",
+      "format": "md",
+      "url": "https://ppu.edu.kz/ru/callcentr",
+      "source_references": [
+        "https://ppu.edu.kz/ru/callcentr"
+      ],
+      "source_scope": "university",
+      "source_type": "project_fact_brief",
+      "related_source_id": "KB-007",
+      "category": "contacts",
+      "status": "approved",
+      "temporal_status": "unknown",
+      "temporal_checked_on": "2026-12-13",
+      "notes": "Организационные контакты и часы сверены 2026-12-13. При выдаче указывать дату проверки и страницу; перед звонком сверять контакты.",
+      "local_path": "data/briefs/KB-017_student_service_contacts.md",
+      "local_format": "md",
+      "local_pages": null,
+      "sha256": "650c977d1d37ad79a811106ba672d311078ba9f387f739eee5e46d5a95cfe6d2",
+      "local_text_status": "present",
+      "processing_authorized": true,
+      "excerpt_display_authorized": true,
+      "share_original": false,
+      "github_publication_allowed": true,
+      "processing_basis": {
+        "type": "independently_written_public_facts",
+        "law": "Закон РК от 10.06.1996 № 6-I «Об авторском праве и смежных правах», п. 4 ст. 6 и подп. 4 ст. 8",
+        "url": "https://old.adilet.zan.kz/rus/docs/Z960000006_",
+        "limits": "Основание относится к собственному тексту справки и фактам со ссылками. Полный текст, иллюстрации и оформление университетского первоисточника в допуск не входят."
+      },
+      "indexed": false
     }
   ],
-  "remediation_on": "2026-12-13"
+  "remediation_on": "2026-12-13",
+  "university_policy_review_on": "2026-12-13",
+  "admission_policy": "docs/CORPUS_POLICY.md"
 }

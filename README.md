@@ -68,4 +68,4 @@ npm.cmd run build
 - [Исходное ТЗ](docs/TASK.md), [спецификация](docs/SPECIFICATION.md) и [архитектура](docs/ARCHITECTURE.md).
 - [OpenAPI](docs/openapi.yaml), [схема SQLite](contracts/schema.sql) и [типы TypeScript](contracts/api-types.ts).
 - [План реализации](docs/IMPLEMENTATION_PLAN.md) и [результаты проверок](docs/IMPLEMENTATION_STATUS.md).
-- [UX-макет](prototype/prototype.html) и [кандидаты на включение в корпус](data/sources.json). Перед индексацией требуется проверить права, редакции и допустимость передачи документов в Gemini.
+- [UX-макет](prototype/prototype.html), [реестр корпуса](data/sources.json) и [политика допуска](docs/CORPUS_POLICY.md). Самостоятельные фактографические справки находятся в `data/briefs/`, университетские оригиналы хранятся локально в `data/raw/`.
