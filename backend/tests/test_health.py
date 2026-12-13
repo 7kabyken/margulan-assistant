@@ -16,10 +16,11 @@ def settings(tmp_path, monkeypatch):
         _env_file=None,
         database_path=tmp_path / "margulan.db",
         qdrant_path=tmp_path / "qdrant",
+        documents_path=tmp_path / "raw",
     )
 
 
-def test_health_on_clean_checkout(settings):
+def test_health_initializes_persistent_stores(settings):
     with TestClient(create_app(settings)) as client:
         response = client.get("/api/v1/health")
 
@@ -31,8 +32,8 @@ def test_health_on_clean_checkout(settings):
         "gemini_configured": False,
         "ready_documents": 0,
     }
-    assert not settings.database_path.exists()
-    assert not settings.qdrant_path.exists()
+    assert settings.database_path.is_file()
+    assert settings.qdrant_path.is_dir()
 
 
 def test_health_counts_existing_ready_documents_and_only_reports_key_presence(settings):
@@ -93,6 +94,9 @@ def test_unusable_local_dependency_returns_degraded(settings, path_setting, depe
 
 def test_relative_paths_are_independent_of_cwd(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    settings = Settings(_env_file=None, database_path="local/db", qdrant_path="local/index")
+    settings = Settings(
+        _env_file=None, database_path="local/db", qdrant_path="local/index", documents_path="local/raw"
+    )
     assert settings.database_path == REPO_ROOT / "local/db"
     assert settings.qdrant_path == REPO_ROOT / "local/index"
+    assert settings.documents_path == REPO_ROOT / "local/raw"

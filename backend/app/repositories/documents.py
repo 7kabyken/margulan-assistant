@@ -1,0 +1,118 @@
+import sqlite3
+from contextlib import closing, contextmanager
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Annotated, Literal
+from uuid import uuid4
+
+from pydantic import AnyHttpUrl, AwareDatetime, BaseModel, StringConstraints, model_validator
+
+from app.repositories.files import StoredFile
+
+_SCHEMA = Path(__file__).resolve().parents[2] / "migrations" / "schema.sql"
+_SCHEMA_VERSION = 1
+_READY = "status = 'ready' AND processing_authorized = 1 AND index_revision IS NOT NULL AND chunk_count > 0"
+
+
+class NewDocument(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=250)]
+    original_filename: str
+    format: Literal["pdf", "txt", "md", "html"]
+    category: Literal["academic", "procedures", "financial", "campus_life", "mobility", "contacts", "other"]
+    processing_authorized: Literal[True]
+    language: Literal["ru", "kk", "en", "mixed", "unknown"] = "unknown"
+    source_url: AnyHttpUrl | None = None
+    share_original: bool = False
+    version: str | None = None
+    valid_from: date | None = None
+    valid_until: date | None = None
+    temporal_status: Literal["unknown", "verified_current", "archived"] = "unknown"
+    temporal_checked_at: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def check_metadata(self):
+        if self.source_url is None and not self.share_original:
+            raise ValueError("A source URL or permission to share the original is required")
+        if self.temporal_status == "verified_current" and self.temporal_checked_at is None:
+            raise ValueError("A verification timestamp is required")
+        if self.valid_from and self.valid_until and self.valid_from > self.valid_until:
+            raise ValueError("Invalid validity interval")
+        return self
+
+
+class DocumentRepository:
+    def __init__(self, path: Path):
+        self.path = path
+
+    def initialize(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(self.path)) as connection:
+            version = connection.execute("PRAGMA user_version").fetchone()[0]
+            if version == 0:
+                if connection.execute("SELECT 1 FROM sqlite_master WHERE name = 'documents'").fetchone():
+                    raise RuntimeError("SQLite documents schema has no version")
+                # The v1 migration is transactional and safe to run again on a new database.
+                connection.executescript(_SCHEMA.read_text(encoding="utf-8"))
+            elif version != _SCHEMA_VERSION:
+                raise RuntimeError("Unsupported SQLite schema version")
+            if connection.execute("PRAGMA journal_mode = WAL").fetchone()[0] != "wal":
+                raise RuntimeError("SQLite could not enable WAL")
+        self.ready_count()
+
+    @contextmanager
+    def _connect(self):
+        # mode=rw prevents accidentally recreating a database removed after startup.
+        with closing(sqlite3.connect(f"{self.path.as_uri()}?mode=rw", uri=True)) as connection:
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA foreign_keys = ON")
+            yield connection
+
+    def create(self, document: NewDocument, stored: StoredFile) -> str:
+        now = datetime.now(UTC).isoformat()
+        values = document.model_dump(mode="json")
+        if document.temporal_checked_at is not None:
+            values["temporal_checked_at"] = document.temporal_checked_at.astimezone(UTC).isoformat()
+        document_id = str(uuid4())
+        values.update(id=document_id, storage_key=stored.key, sha256=stored.sha256,
+                      size_bytes=stored.size_bytes, now=now)
+        with self._connect() as connection, connection:
+            connection.execute(
+                """
+                INSERT INTO documents (
+                    id, title, original_filename, storage_key, sha256, format, size_bytes,
+                    category, language, source_url, processing_authorized, share_original,
+                    version, valid_from, valid_until, temporal_status, temporal_checked_at,
+                    created_at, updated_at
+                ) VALUES (
+                    :id, :title, :original_filename, :storage_key, :sha256, :format, :size_bytes,
+                    :category, :language, :source_url, :processing_authorized, :share_original,
+                    :version, :valid_from, :valid_until, :temporal_status, :temporal_checked_at,
+                    :now, :now
+                )
+                """,
+                values,
+            )
+        return document_id
+
+    def get(self, document_id: str) -> sqlite3.Row | None:
+        with self._connect() as connection:
+            return connection.execute("SELECT * FROM documents WHERE id = ?", (document_id,)).fetchone()
+
+    def ready_count(self) -> int:
+        with self._connect() as connection:
+            return connection.execute(f"SELECT count(*) FROM documents WHERE {_READY}").fetchone()[0]
+
+    def ready_revisions(self) -> tuple[tuple[str, str], ...]:
+        today = datetime.now(UTC).date().isoformat()
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"""
+                SELECT id, index_revision FROM documents
+                WHERE {_READY} AND temporal_status <> 'archived'
+                AND (valid_from IS NULL OR valid_from <= :today)
+                AND (valid_until IS NULL OR valid_until >= :today)
+                ORDER BY id
+                """,
+                {"today": today},
+            )
+            return tuple((row["id"], row["index_revision"]) for row in rows)

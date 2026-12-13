@@ -1,11 +1,18 @@
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
+import logging
+import sqlite3
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.health import open_qdrant, router
+from app.api.health import router
+from app.core.auth import OperatorUnauthorized, operator_error
 from app.core.config import Settings
+from app.repositories.documents import DocumentRepository
+from app.repositories.files import FileStore
+from app.repositories.vectors import local_vectors
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -13,19 +20,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        loop = asyncio.get_running_loop()
-        with ThreadPoolExecutor(max_workers=1, thread_name_prefix="qdrant-local") as executor:
-            app.state.qdrant_executor = executor
-            client = await loop.run_in_executor(executor, open_qdrant, settings.qdrant_path)
-            app.state.qdrant = client
-            try:
-                yield
-            finally:
-                if client is not None:
-                    await loop.run_in_executor(executor, client.close)
+        documents = DocumentRepository(settings.database_path)
+        try:
+            await asyncio.to_thread(documents.initialize)
+        except (OSError, sqlite3.Error, RuntimeError) as error:
+            logger.error("SQLite initialization failed (%s)", type(error).__name__)
+            documents = None
+        app.state.documents = documents
+        app.state.files = FileStore(settings.documents_path, settings.max_upload_size_mb * 1024**2)
+        async with local_vectors(settings) as vectors:
+            app.state.vectors = vectors
+            yield
 
     app = FastAPI(title=settings.app_name, lifespan=lifespan)
     app.state.settings = settings
+    app.add_exception_handler(OperatorUnauthorized, operator_error)
     app.include_router(router, prefix="/api/v1")
     return app
 

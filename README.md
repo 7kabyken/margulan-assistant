@@ -1,6 +1,6 @@
 # Margulan Assistant
 
-Независимый проект для хакатона по заданию DevFest Pavlodar 2025. Цель проекта — RAG по разрешённым документам Margulan University. В M1 доступна страница состояния локального API.
+Независимый проект для хакатона по заданию DevFest Pavlodar 2025. Цель проекта — RAG по разрешённым документам Margulan University. Сейчас доступны страница состояния API и локальное хранилище.
 
 ## Локальный запуск
 
@@ -24,14 +24,16 @@ npm.cmd run dev
 
 Откройте [страницу состояния](http://127.0.0.1:5173/). React запрашивает `/api/v1/health` через Vite на том же origin. Для запроса напрямую к FastAPI выполните `Invoke-RestMethod http://127.0.0.1:8000/api/v1/health`.
 
-Health проверяет SQLite и Qdrant Local. На чистом checkout проверки выполняются в памяти, счётчик готовых документов равен нулю. Если локальная БД существует, сервер читает из неё число разрешённых документов в статусе `ready`. Если путь Qdrant уже существует, сервер открывает его на время работы. Ошибка локальной зависимости возвращает HTTP 503 с тем же форматом `Health`. Запускайте один backend для одного пути Qdrant Local.
+При первом запуске backend применяет миграцию SQLite и создаёт коллекцию Qdrant Local. Хранилища по умолчанию находятся в `data/margulan.db` и `data/qdrant/`. Исходные файлы сохраняются в `data/raw/` при первой записи. Health возвращает число разрешённых документов в статусе `ready` и HTTP 503 с тем же форматом `Health` при отказе SQLite или Qdrant. Запускайте один backend для одного пути Qdrant Local.
+
+При запуске backend сверяет модель эмбеддингов, размерность и cosine с конфигурацией сохранённой коллекции. Если индекс несовместим или у коллекции нет отпечатка модели, health покажет `qdrant: error`. Для работы с существующим индексом восстановите исходную конфигурацию. Смена модели или размерности требует явной переиндексации корпуса в совместимую коллекцию. [Конфигурация коллекций Qdrant](https://api.qdrant.tech/api-reference/collections/create-collection)
 
 Если политика Windows блокирует запуск `.venv\Scripts\python.exe` или загрузку DLL Python 3.12, команды ниже запускают тесты и API через Docker Desktop. Выполните их из корня репозитория, frontend запустите отдельно по инструкции выше.
 
 ```powershell
 $runBackend = 'set -eu; python -m pip install --quiet uv==0.13.15; uv sync --locked --python /usr/local/bin/python; uv run --locked python -m pytest -q -p no:cacheprovider; exec uv run --locked uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1'
 docker run --rm --publish 127.0.0.1:8000:8000 `
-  --mount "type=bind,source=$PWD,target=/workspace,readonly" `
+  --mount "type=bind,source=$PWD,target=/workspace" `
   --workdir /workspace/backend --env UV_PROJECT_ENVIRONMENT=/tmp/margulan-venv `
   --env PYTHONDONTWRITEBYTECODE=1 python:3.12-slim sh -c $runBackend
 ```

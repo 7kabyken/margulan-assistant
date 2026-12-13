@@ -1,9 +1,12 @@
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import PositiveFloat, PositiveInt, SecretStr, field_validator
+from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, StringConstraints, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+MAX_UPLOAD_SIZE_MB = 20
 
 
 class Settings(BaseSettings):
@@ -18,13 +21,16 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr = SecretStr("")
     operator_token: SecretStr = SecretStr("")
     gemini_generation_model: str = "gemini-3.5-flash-lite"
-    gemini_embedding_model: str = "gemini-embedding-001"
+    gemini_embedding_model: NonBlank = "gemini-embedding-001"
     gemini_embedding_dimensions: PositiveInt = 768
     api_timeout_seconds: PositiveFloat = 30
     database_path: Path = Path("data/margulan.db")
     qdrant_path: Path = Path("data/qdrant")
+    qdrant_collection: NonBlank = "margulan_chunks"
+    documents_path: Path = Path("data/raw")
+    max_upload_size_mb: int = Field(default=MAX_UPLOAD_SIZE_MB, gt=0, le=MAX_UPLOAD_SIZE_MB)
 
-    @field_validator("database_path", "qdrant_path")
+    @field_validator("database_path", "qdrant_path", "documents_path")
     @classmethod
     def resolve_data_path(cls, path: Path) -> Path:
         return (REPO_ROOT / path).resolve()

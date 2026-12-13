@@ -1,13 +1,13 @@
 import asyncio
 import logging
 import sqlite3
-from contextlib import closing
-from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, NonNegativeInt
-from qdrant_client import QdrantClient
+
+from app.repositories.documents import DocumentRepository
+from app.repositories.vectors import VectorRepository
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -24,38 +24,21 @@ class Health(BaseModel):
     ready_documents: NonNegativeInt
 
 
-def check_sqlite(path: Path) -> tuple[DependencyStatus, int]:
+async def check_sqlite(documents: DocumentRepository | None) -> tuple[DependencyStatus, int]:
+    if documents is None:
+        return "error", 0
     try:
-        if not path.exists():
-            with closing(sqlite3.connect(":memory:")) as connection:
-                connection.execute("SELECT 1").fetchone()
-            return "ok", 0
-
-        with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as connection:
-            row = connection.execute(
-                "SELECT count(*) FROM documents WHERE status = 'ready' AND processing_authorized = 1"
-            ).fetchone()
-            return "ok", row[0]
+        return "ok", await asyncio.to_thread(documents.ready_count)
     except (OSError, sqlite3.Error) as error:
         logger.warning("SQLite health check failed (%s)", type(error).__name__)
         return "error", 0
 
 
-def open_qdrant(path: Path) -> QdrantClient | None:
-    try:
-        if path.exists():
-            return QdrantClient(path=str(path))
-        return QdrantClient(":memory:")
-    except Exception as error:
-        logger.warning("Qdrant Local initialization failed (%s)", type(error).__name__)
-        return None
-
-
-def check_qdrant(client: QdrantClient | None) -> DependencyStatus:
-    if client is None:
+async def check_qdrant(vectors: VectorRepository | None) -> DependencyStatus:
+    if vectors is None:
         return "error"
     try:
-        client.get_collections()
+        await vectors.check_health()
         return "ok"
     except Exception as error:
         logger.warning("Qdrant Local health check failed (%s)", type(error).__name__)
@@ -65,12 +48,8 @@ def check_qdrant(client: QdrantClient | None) -> DependencyStatus:
 @router.get("/health", response_model=Health, responses={503: {"model": Health}}, operation_id="health")
 async def health(request: Request, response: Response) -> Health:
     settings = request.app.state.settings
-    loop = asyncio.get_running_loop()
     (sqlite_status, ready_documents), qdrant_status = await asyncio.gather(
-        asyncio.to_thread(check_sqlite, settings.database_path),
-        loop.run_in_executor(
-            request.app.state.qdrant_executor, check_qdrant, request.app.state.qdrant
-        ),
+        check_sqlite(request.app.state.documents), check_qdrant(request.app.state.vectors)
     )
     degraded = sqlite_status == "error" or qdrant_status == "error"
     if degraded:
