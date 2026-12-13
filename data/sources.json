@@ -612,6 +612,41 @@
         "limits": "Основание относится к собственному тексту справки и фактам со ссылками. Полный текст, иллюстрации и оформление университетского первоисточника в допуск не входят."
       },
       "indexed": true
+    },
+    {
+      "id": "KB-018",
+      "title": "Фактографическая справка об электронном каталоге библиотеки",
+      "format": "md",
+      "url": "https://ppu.edu.kz/ru/naucnaya-biblioteka/",
+      "source_references": [
+        "https://ppu.edu.kz/ru/naucnaya-biblioteka/",
+        "https://sso.ppu.edu.kz/home/resurs/",
+        "https://irbis.pspu.kz/cgi-bin/irbis64r_15/cgiirbis_64.exe?C21COM=F&I21DBN=ADIS&P21DBN=ADIS"
+      ],
+      "source_scope": "university",
+      "source_type": "project_fact_brief",
+      "category": "campus_life",
+      "status": "approved",
+      "temporal_status": "unknown",
+      "temporal_checked_on": "2026-12-14",
+      "notes": "Навигация и поисковые поля сверены 14 декабря 2026 года. Срок действия сведений университетом не установлен.",
+      "local_path": "data/briefs/KB-018_library_catalog.md",
+      "local_format": "md",
+      "local_pages": null,
+      "sha256": "516fa6913f04b8490f2e9d2a239b9af7556f3bf1d28de7e7508c2af10ac3b3b4",
+      "local_text_status": "present",
+      "privacy_review": "Проверена собственная справка. Содержит публичные сведения о навигации и поиске, без персональных данных и закрытых материалов.",
+      "processing_authorized": true,
+      "excerpt_display_authorized": true,
+      "share_original": false,
+      "github_publication_allowed": true,
+      "processing_basis": {
+        "type": "independently_written_public_facts",
+        "law": "Закон РК от 10.06.1996 № 6-I «Об авторском праве и смежных правах», п. 4 ст. 6 и подп. 4 ст. 8",
+        "url": "https://old.adilet.zan.kz/rus/docs/Z960000006_",
+        "limits": "Допуск относится к собственному изложению публичных фактов, его передаче Gemini и показу выдержек. Тексты и оформление страниц университета в справку не включены."
+      },
+      "indexed": false
     }
   ],
   "remediation_on": "2026-12-13",

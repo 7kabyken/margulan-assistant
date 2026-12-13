@@ -28,6 +28,10 @@ VECTOR = [1.0] + [0.0] * 767
 
 @pytest.fixture
 def corpus(tmp_path):
+    return make_corpus(tmp_path)
+
+
+def make_corpus(tmp_path):
     settings = Settings(_env_file=None, database_path=tmp_path / "data/db.sqlite", qdrant_path=tmp_path / "vectors",
                         processed_path=tmp_path / "processed", documents_path=tmp_path / "stored", operator_token="test")
     documents = DocumentRepository(settings.database_path)

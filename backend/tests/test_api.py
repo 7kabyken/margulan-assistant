@@ -21,6 +21,13 @@ OPERATOR = {OPERATOR_HEADER: "test"}
 QUESTION = {"question": "Сколько минут длится один академический час?"}
 
 
+def assert_nothing_searchable(client):
+    response = client.post(BASE + "/search", headers=OPERATOR, json={"query": "академический час"})
+    assert response.status_code == 200
+    trace = response.json()["retrieval"]
+    assert trace["candidates"] == trace["selected_context"] == []
+
+
 @pytest.fixture
 def api(corpus, monkeypatch):
     settings, documents, guard, rows = corpus
@@ -100,6 +107,7 @@ def test_document_lifecycle_and_corpus_integrity(api):
             assert_error(client.delete(f"{BASE}/documents/{document_id}", headers=OPERATOR),
                          409, "document_ingestion_in_progress")
             assert client.get(BASE + "/health").json()["ready_documents"] == 0
+            assert_nothing_searchable(client)
             assert_error(upload(client, guard, rows[0]), 409, "duplicate_document")
         finally:
             release.set()
@@ -214,7 +222,9 @@ def test_invalid_requests_and_uploads(api):
         gemini.summarize_text.assert_not_awaited()
 
 
-@pytest.mark.parametrize(("code", "status"), [("rate_limited", 429), ("timeout", 504), ("invalid_output", 502)])
+@pytest.mark.parametrize(("code", "status"), [
+    ("rate_limited", 429), ("unavailable", 503), ("timeout", 504), ("invalid_output", 502),
+])
 def test_provider_errors(api, code, status):
     client, gemini, _, guard, rows = api
     with client:
@@ -260,20 +270,25 @@ def test_bounded_queue_marks_unfinished_jobs_on_shutdown(api, monkeypatch):
         assert {row["id"] for row in listing["items"]} == {active_id, queued_id}
         assert {(row["status"], row["error_code"]) for row in listing["items"]} == {("failed", "interrupted")}
         assert client.get(BASE + "/health").json()["ready_documents"] == 0
+        assert_nothing_searchable(client)
     gemini.summarize_text.assert_awaited_once()
     gemini.embed_documents.assert_not_awaited()
 
 
-def test_ingestion_provider_failure_and_safe_storage_error(api, monkeypatch):
+@pytest.mark.parametrize(("code", "provider_status"), [
+    ("rate_limited", 429), ("unavailable", 503), ("timeout", None),
+])
+def test_ingestion_provider_failure_and_safe_storage_error(api, monkeypatch, code, provider_status):
     client, gemini, _, guard, rows = api
-    gemini.summarize_text.side_effect = GeminiError("rate_limited", retryable=True)
+    gemini.summarize_text.side_effect = GeminiError(code, retryable=True, provider_status=provider_status)
     with client:
         accepted = upload(client, guard, rows[0])
         assert accepted.status_code == 202
         row = wait_for_document(client, accepted.json()["id"], "failed")
-        assert row["error_code"] == "gemini_rate_limited" and row["chunk_count"] == 0
+        assert row["error_code"] == f"gemini_{code}" and row["chunk_count"] == 0
         assert_error(client.get(f"{BASE}/documents/{row['id']}/file"), 403, "original_not_permitted")
         assert client.get(BASE + "/health").json()["ready_documents"] == 0
+        assert_nothing_searchable(client)
 
         def disk_failure(_stream):
             raise OSError("/test-secret-marker/raw")

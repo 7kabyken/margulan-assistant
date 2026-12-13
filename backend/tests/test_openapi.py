@@ -59,7 +59,8 @@ def test_published_openapi_matches_contract():
                 ), (path, method, status)
 
 
-def test_typescript_contract_files_match():
-    assert (REPO_ROOT / "contracts/api-types.ts").read_text(encoding="utf-8") == (
-        REPO_ROOT / "frontend/src/types/api.ts"
-    ).read_text(encoding="utf-8")
+def test_frontend_reexports_canonical_typescript_contract():
+    frontend_types = REPO_ROOT / "frontend/src/shared/types/api.ts"
+    typescript_contract = "../../../../contracts/api-types"
+    assert frontend_types.read_text(encoding="utf-8").strip() == f'export type * from "{typescript_contract}";'
+    assert (frontend_types.parent / f"{typescript_contract}.ts").resolve() == REPO_ROOT / "contracts/api-types.ts"
