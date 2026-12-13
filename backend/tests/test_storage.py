@@ -94,7 +94,7 @@ def test_sqlite_persists_document_and_deduplicates_by_hash(tmp_path):
     assert row["sha256"] == stored.sha256
     assert reopened.ready_count() == 0
     with closing(sqlite3.connect(path)) as sqlite:
-        assert sqlite.execute("PRAGMA user_version").fetchone() == (1,)
+        assert sqlite.execute("PRAGMA user_version").fetchone() == (2,)
         assert sqlite.execute("PRAGMA journal_mode").fetchone() == ("wal",)
         assert sqlite.execute("SELECT count(*) FROM documents").fetchone() == (1,)
     with files.open(row["storage_key"]) as original:

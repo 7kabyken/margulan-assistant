@@ -3,10 +3,11 @@ import json
 import logging
 from collections.abc import AsyncIterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager
 from functools import partial
 from hashlib import sha256
 
+import portalocker
 from qdrant_client import QdrantClient, models
 
 from app.core.config import Settings
@@ -18,6 +19,24 @@ _FINGERPRINT_KEY = "embedding_fingerprint"
 
 class IncompatibleIndex(RuntimeError):
     pass
+
+
+def _owned_client(settings: Settings) -> tuple[QdrantClient, ExitStack]:
+    settings.qdrant_path.mkdir(parents=True, exist_ok=True)
+    with ExitStack() as resources:
+        resources.enter_context(portalocker.Lock(
+            settings.qdrant_path / ".margulan-owner.lock", mode="a", timeout=0, fail_when_locked=True,
+        ))
+        client = _open_client(settings)
+        resources.callback(client.close)
+        return client, resources.pop_all()
+
+
+def _revision_filter(document_id: str, revision: str | None = None) -> models.Filter:
+    conditions = [models.FieldCondition(key="document_id", match=models.MatchValue(value=document_id))]
+    if revision is not None:
+        conditions.append(models.FieldCondition(key="index_revision", match=models.MatchValue(value=revision)))
+    return models.Filter(must=conditions)
 
 
 def _open_client(settings: Settings) -> QdrantClient:
@@ -64,19 +83,42 @@ class VectorRepository:
             self._executor, self._client.upsert, self._collection, points
         )
 
+    async def delete_document(self, document_id: str) -> None:
+        await asyncio.get_running_loop().run_in_executor(
+            self._executor, self._client.delete, self._collection,
+            models.FilterSelector(filter=_revision_filter(document_id)),
+        )
+
+    async def count_document(self, document_id: str, revision: str | None = None) -> int:
+        count = partial(self._client.count, self._collection, count_filter=_revision_filter(document_id, revision))
+        return (await asyncio.get_running_loop().run_in_executor(self._executor, count)).count
+
+    async def count_all(self) -> int:
+        count = await asyncio.get_running_loop().run_in_executor(self._executor, self._client.count, self._collection)
+        return count.count
+
+    async def inspect_document(self, document_id: str) -> list[models.Record]:
+        def read_pages():
+            records = []
+            offset = None
+            while True:
+                page, offset = self._client.scroll(
+                    self._collection, scroll_filter=_revision_filter(document_id),
+                    limit=64, offset=offset, with_vectors=True,
+                )
+                records.extend(page)
+                if offset is None:
+                    return records
+
+        return await asyncio.get_running_loop().run_in_executor(self._executor, read_pages)
+
     async def search(
         self, vector: list[float], ready_revisions: Sequence[tuple[str, str]], *, limit: int
     ) -> list[models.ScoredPoint]:
         if not ready_revisions:
             return []
         # Each OR branch must match both fields from the same SQLite row.
-        pairs = [
-            models.Filter(must=[
-                models.FieldCondition(key="document_id", match=models.MatchValue(value=document_id)),
-                models.FieldCondition(key="index_revision", match=models.MatchValue(value=revision)),
-            ])
-            for document_id, revision in ready_revisions
-        ]
+        pairs = [_revision_filter(document_id, revision) for document_id, revision in ready_revisions]
         query = partial(
             self._client.query_points,
             collection_name=self._collection,
@@ -93,7 +135,11 @@ async def local_vectors(settings: Settings) -> AsyncIterator[VectorRepository | 
     loop = asyncio.get_running_loop()
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix="qdrant-local") as executor:
         try:
-            client = await loop.run_in_executor(executor, _open_client, settings)
+            client, resources = await loop.run_in_executor(executor, _owned_client, settings)
+        except portalocker.exceptions.LockException:
+            logger.error("Qdrant Local is already owned by another FastAPI or CLI process")
+            yield None
+            return
         except IncompatibleIndex as error:
             logger.error("%s", error)
             yield None
@@ -105,4 +151,4 @@ async def local_vectors(settings: Settings) -> AsyncIterator[VectorRepository | 
         try:
             yield VectorRepository(client, executor, settings.qdrant_collection)
         finally:
-            await loop.run_in_executor(executor, client.close)
+            await loop.run_in_executor(executor, resources.close)

@@ -25,9 +25,10 @@ class FileStore:
         self.root = root
         self.max_bytes = max_bytes
 
-    def save(self, stream: BinaryIO) -> StoredFile:
+    def save(self, stream: BinaryIO, *, key: str | None = None) -> StoredFile:
         self.root.mkdir(parents=True, exist_ok=True)
-        key = uuid4().hex
+        key = key or uuid4().hex
+        destination = self._path(key)
         digest = sha256()
         size = 0
         temporary = None
@@ -42,7 +43,12 @@ class FileStore:
                     output.write(block)
             if size == 0:
                 raise ValueError("Document is empty")
-            temporary.replace(self.root / key)
+            if destination.exists():
+                with destination.open("rb") as existing:
+                    if sha256(existing.read(self.max_bytes + 1)).digest() != digest.digest():
+                        raise ValueError("Storage key already refers to different content")
+            else:
+                temporary.replace(destination)
         finally:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)

@@ -29,9 +29,13 @@ class Settings(BaseSettings):
     qdrant_path: Path = Path("data/qdrant")
     qdrant_collection: NonBlank = "margulan_chunks"
     documents_path: Path = Path("data/raw")
+    processed_path: Path = Path("data/processed")
     max_upload_size_mb: int = Field(default=MAX_UPLOAD_SIZE_MB, gt=0, le=MAX_UPLOAD_SIZE_MB)
+    chunk_size: PositiveInt = 500
+    chunk_max_size: PositiveInt = Field(default=800, le=800)
+    chunk_overlap: int = Field(default=80, ge=0, le=80)
 
-    @field_validator("database_path", "qdrant_path", "documents_path")
+    @field_validator("database_path", "qdrant_path", "documents_path", "processed_path")
     @classmethod
     def resolve_data_path(cls, path: Path) -> Path:
         return (REPO_ROOT / path).resolve()

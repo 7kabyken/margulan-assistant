@@ -7,11 +7,13 @@ from fastapi import FastAPI
 
 from app.api.health import router
 from app.core.auth import OperatorUnauthorized, operator_error
-from app.core.config import Settings
+from app.core.config import REPO_ROOT, Settings
 from app.repositories.documents import DocumentRepository
 from app.repositories.files import FileStore
 from app.repositories.vectors import local_vectors
+from app.services.admission import AdmissionGuard
 from app.services.gemini import open_gemini
+from app.services.ingestion import recover_ingestion
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +35,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.vectors = vectors
             app.state.gemini = gemini
             try:
+                if documents is not None and vectors is not None and not await recover_ingestion(
+                    documents, vectors, settings,
+                    AdmissionGuard(REPO_ROOT, settings.max_upload_size_mb * 1024**2),
+                ):
+                    logger.error("Managed ingestion is unavailable until the source registry can be read")
+                    app.state.vectors = None
                 yield
             finally:
                 app.state.gemini = None

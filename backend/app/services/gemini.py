@@ -235,13 +235,15 @@ class GeminiAdapter:
 
 
 @asynccontextmanager
-async def open_gemini(settings: Settings) -> AsyncIterator[GeminiAdapter | None]:
+async def open_gemini(
+    settings: Settings, *, event_hooks: dict[str, list[Callable]] | None = None,
+) -> AsyncIterator[GeminiAdapter | None]:
     key = settings.gemini_api_key.get_secret_value().strip()
     if not key:
         yield None
         return
 
-    async with httpx.AsyncClient(timeout=settings.api_timeout_seconds) as transport:
+    async with httpx.AsyncClient(timeout=settings.api_timeout_seconds, event_hooks=event_hooks) as transport:
         options = types.HttpOptions(
             base_url="https://generativelanguage.googleapis.com/",
             api_version="v1beta",
