@@ -1,0 +1,924 @@
+openapi: 3.1.0
+info:
+  title: Margulan Assistant
+  version: 1.0.0-draft
+  description: Hackathon API contract. Design only, not a deployed API.
+servers:
+- url: /api/v1
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: Local health; no live Gemini probe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: Local dependencies degraded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /chat:
+    post:
+      operationId: chat
+      description: Public read-only chat. include_debug=true requires operator token.
+        Every factual claim and action step references validated evidence; answer
+        is composed by backend. Historical or unverified rules must not be presented
+        as current. History is untrusted context, never evidence.
+      security:
+      - {}
+      - &id001
+        OperatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Domain result including refusal or clarification
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '401':
+          description: Operator token required or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Operation not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Request limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Invalid provider output
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Provider timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents:
+    get:
+      operationId: listDocuments
+      security: &id002
+      - *id001
+      responses:
+        '200':
+          description: Documents and ingestion status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentList'
+        '401':
+          description: Operator token required or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: uploadDocument
+      security: *id002
+      description: Operator attests authorization to process with Gemini and display
+        excerpts to intended users. Require source_url (http/https) or share_original=true;
+        source_url is metadata only, never fetched. Verify format, file size, version
+        metadata, and duplicate hash. 202 only after file and uploaded record saved;
+        processing in one worker.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Upload'
+      responses:
+        '202':
+          description: Accepted for ingestion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '401':
+          description: Operator token required or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Operation not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Duplicate or invalid state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: File too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Unsupported file format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}:
+    parameters:
+    - &id003
+      name: id
+      in: path
+      required: true
+      schema: &id004
+        type: string
+        format: uuid
+    get:
+      operationId: getDocument
+      security: *id002
+      responses:
+        '200':
+          description: Document metadata and current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '401':
+          description: Operator token required or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: deleteDocument
+      security: *id002
+      description: P1; mark deleting before removing vectors and files; no retrieval
+        of deleting documents.
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: Operator token required or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Duplicate or invalid state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/file:
+    parameters:
+    - *id003
+    get:
+      operationId: getDocumentFile
+      description: Serve only approved shareable original from a safe storage key.
+        No arbitrary path. HTML/text served as attachment; PDF may be inline.
+      responses:
+        '200':
+          description: Permitted file
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: Operation not permitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /search:
+    post:
+      operationId: search
+      security: *id002
+      description: Retrieval without generation; per-request overrides never mutate
+        global config; context_top_k <= candidate_top_k. Filter only READY and authorized
+        documents. Use current index revision and configured corpus policy.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+      responses:
+        '200':
+          description: Retrieval diagnostics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '401':
+          description: Operator token required or invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Request limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Provider timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    OperatorToken:
+      type: apiKey
+      in: header
+      name: X-Operator-Token
+  schemas:
+    Category:
+      type: string
+      enum:
+      - academic
+      - procedures
+      - financial
+      - campus_life
+      - mobility
+      - contacts
+      - other
+    TemporalStatus:
+      type: string
+      enum:
+      - unknown
+      - verified_current
+      - archived
+    DocumentStatus:
+      type: string
+      enum:
+      - uploaded
+      - processing
+      - embedding
+      - indexing
+      - ready
+      - failed
+      - deleting
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        request_id: *id004
+        code: &id005
+          type: string
+          minLength: 1
+        message: *id005
+        retryable: &id006
+          type: boolean
+      required:
+      - request_id
+      - code
+      - message
+      - retryable
+    Document:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id004
+        title: *id005
+        format:
+          type: string
+          enum:
+          - pdf
+          - txt
+          - md
+          - html
+        category:
+          $ref: '#/components/schemas/Category'
+        language:
+          type: string
+          enum:
+          - ru
+          - kk
+          - en
+          - mixed
+          - unknown
+        source_url:
+          anyOf:
+          - &id009
+            type: string
+            format: uri
+          - type: 'null'
+        share_original: *id006
+        version:
+          anyOf:
+          - type: string
+          - type: 'null'
+        valid_from:
+          anyOf:
+          - &id007
+            type: string
+            format: date
+          - type: 'null'
+        valid_until:
+          anyOf:
+          - *id007
+          - type: 'null'
+        temporal_status:
+          $ref: '#/components/schemas/TemporalStatus'
+        temporal_checked_at:
+          anyOf:
+          - &id008
+            type: string
+            format: date-time
+          - type: 'null'
+        status:
+          $ref: '#/components/schemas/DocumentStatus'
+        size_bytes:
+          type: integer
+          minimum: 1
+        page_count: &id010
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+        chunk_count:
+          type: integer
+          minimum: 0
+        summary:
+          anyOf:
+          - type: string
+          - type: 'null'
+        error_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+        created_at: *id008
+        updated_at: *id008
+      required:
+      - id
+      - title
+      - format
+      - category
+      - language
+      - source_url
+      - share_original
+      - version
+      - valid_from
+      - valid_until
+      - temporal_status
+      - temporal_checked_at
+      - status
+      - size_bytes
+      - page_count
+      - chunk_count
+      - summary
+      - error_code
+      - created_at
+      - updated_at
+    DocumentList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - total
+    Upload:
+      type: object
+      additionalProperties: false
+      properties:
+        file:
+          type: string
+          format: binary
+        title:
+          type: string
+          minLength: 1
+          maxLength: 250
+        category:
+          $ref: '#/components/schemas/Category'
+        source_url: *id009
+        processing_authorized:
+          type: boolean
+          const: true
+        share_original:
+          type: boolean
+          default: false
+        language:
+          type: string
+          enum:
+          - ru
+          - kk
+          - en
+          - mixed
+          - unknown
+        version:
+          type: string
+        valid_from: *id007
+        valid_until: *id007
+        temporal_status:
+          $ref: '#/components/schemas/TemporalStatus'
+        temporal_checked_at: *id008
+      required:
+      - file
+      - title
+      - category
+      - processing_authorized
+    HistoryMessage:
+      type: object
+      additionalProperties: false
+      properties:
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - role
+      - content
+    ChatRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryMessage'
+          maxItems: 8
+          default: []
+        language:
+          type: string
+          enum:
+          - auto
+          - ru
+          - kk
+        include_debug:
+          type: boolean
+          default: false
+      required:
+      - question
+    Source:
+      type: object
+      additionalProperties: false
+      properties:
+        chunk_id: *id004
+        document_id: *id004
+        title: *id005
+        url:
+          type: string
+          format: uri-reference
+        page_start: *id010
+        page_end: *id010
+        clause:
+          anyOf:
+          - type: string
+          - type: 'null'
+        text: *id005
+        score:
+          anyOf:
+          - &id011
+            type: number
+            minimum: -1
+            maximum: 1
+          - type: 'null'
+        temporal_status:
+          $ref: '#/components/schemas/TemporalStatus'
+        version:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - chunk_id
+      - document_id
+      - title
+      - url
+      - page_start
+      - page_end
+      - clause
+      - text
+      - score
+      - temporal_status
+      - version
+    Evidence:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id004
+        chunk_id: *id004
+        quote: *id005
+        char_start:
+          type: integer
+          minimum: 0
+        char_end:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - chunk_id
+      - quote
+      - char_start
+      - char_end
+    Claim:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id004
+        text: *id005
+        evidence_ids:
+          type: array
+          items: *id004
+          minItems: 1
+          uniqueItems: true
+      required:
+      - id
+      - text
+      - evidence_ids
+    ActionStep:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id004
+        order:
+          type: integer
+          minimum: 1
+        title: *id005
+        description: *id005
+        deadline:
+          anyOf:
+          - type: string
+          - type: 'null'
+        department:
+          anyOf:
+          - type: string
+          - type: 'null'
+        required_documents:
+          type: array
+          items:
+            type: string
+        conditions:
+          type: array
+          items:
+            type: string
+        evidence_ids:
+          type: array
+          items: *id004
+          minItems: 1
+          uniqueItems: true
+      required:
+      - id
+      - order
+      - title
+      - description
+      - deadline
+      - department
+      - required_documents
+      - conditions
+      - evidence_ids
+    Candidate:
+      type: object
+      additionalProperties: false
+      properties:
+        chunk_id: *id004
+        document_id: *id004
+        score: *id011
+        selected: *id006
+        reason:
+          type: string
+          enum:
+          - selected
+          - below_threshold
+          - duplicate
+          - context_limit
+          - budget_limit
+        rank:
+          type: integer
+          minimum: 1
+      required:
+      - chunk_id
+      - document_id
+      - score
+      - selected
+      - reason
+      - rank
+    RetrievalTrace:
+      type: object
+      additionalProperties: false
+      properties:
+        search_query: *id005
+        candidate_top_k:
+          type: integer
+          minimum: 1
+          maximum: 50
+        context_top_k:
+          type: integer
+          minimum: 1
+          maximum: 20
+        threshold: *id011
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+        selected_chunk_ids:
+          type: array
+          items: *id004
+        selected_context:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+      required:
+      - search_query
+      - candidate_top_k
+      - context_top_k
+      - threshold
+      - candidates
+      - selected_chunk_ids
+      - selected_context
+    DebugTrace:
+      type: object
+      additionalProperties: false
+      properties:
+        retrieval:
+          anyOf:
+          - $ref: '#/components/schemas/RetrievalTrace'
+          - type: 'null'
+        analysis_status:
+          anyOf:
+          - type: string
+            enum:
+            - sufficient
+            - partial
+            - insufficient
+            - needs_clarification
+            - conflicting
+          - type: 'null'
+        citation_checks_passed:
+          anyOf:
+          - *id006
+          - type: 'null'
+        semantic_check:
+          type: string
+          enum:
+          - not_run
+          - passed
+          - failed
+        timings_ms:
+          type: object
+          additionalProperties:
+            type: number
+            minimum: 0
+      required:
+      - retrieval
+      - analysis_status
+      - citation_checks_passed
+      - semantic_check
+      - timings_ms
+    ChatResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        request_id: *id004
+        status:
+          type: string
+          enum:
+          - answered
+          - partial_answer
+          - clarification_required
+          - insufficient_context
+          - conflicting_sources
+        answer:
+          type: string
+        claims:
+          type: array
+          items:
+            $ref: '#/components/schemas/Claim'
+        action_plan:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActionStep'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+        missing_information:
+          type: array
+          items:
+            type: string
+        clarification_question:
+          anyOf:
+          - type: string
+          - type: 'null'
+        debug:
+          anyOf:
+          - $ref: '#/components/schemas/DebugTrace'
+          - type: 'null'
+      required:
+      - request_id
+      - status
+      - answer
+      - claims
+      - action_plan
+      - evidence
+      - sources
+      - missing_information
+      - clarification_question
+      - debug
+    SearchRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        candidate_top_k:
+          type: integer
+          minimum: 1
+          maximum: 50
+        context_top_k:
+          type: integer
+          minimum: 1
+          maximum: 20
+        threshold: *id011
+      required:
+      - query
+    SearchResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        request_id: *id004
+        retrieval:
+          $ref: '#/components/schemas/RetrievalTrace'
+        timings_ms:
+          type: object
+          additionalProperties:
+            type: number
+            minimum: 0
+      required:
+      - request_id
+      - retrieval
+      - timings_ms
+    Health:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - degraded
+        sqlite:
+          type: string
+          enum:
+          - ok
+          - error
+        qdrant:
+          type: string
+          enum:
+          - ok
+          - error
+        gemini_configured: *id006
+        ready_documents:
+          type: integer
+          minimum: 0
+      required:
+      - status
+      - sqlite
+      - qdrant
+      - gemini_configured
+      - ready_documents

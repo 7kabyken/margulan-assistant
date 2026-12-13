@@ -1,0 +1,11 @@
+{
+  "question_id": "TEMPLATE_NOT_A_TEST",
+  "question": "<write question after inspecting real corpus>",
+  "expected_status": "answered",
+  "expected_facts": [],
+  "relevant_sources": [],
+  "category": "academic",
+  "group": "<case-group>",
+  "split": "calibration",
+  "note": "Template only. Evidence labels must contain document hash/version, page, clause and verified span. Do not evaluate this placeholder."
+}

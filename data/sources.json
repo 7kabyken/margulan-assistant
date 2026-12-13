@@ -1,0 +1,100 @@
+{
+  "project": "Margulan Assistant",
+  "university_id": "margulan",
+  "researched_on": "2026-12-13",
+  "historical_cutoff": null,
+  "notes": "Реестр кандидатов, не индекс. Локальные файлы не скачаны. Перед обработкой проверить условия использования, редакцию и временную область; при исторической демонстрации установить дату отсечения.",
+  "sources": [
+    {
+      "id": "KB-001",
+      "title": "Академическая политика",
+      "format": "pdf",
+      "url": "https://ppu.edu.kz/doc/2025/mart/170325/%2B%2B%2B17.03.%202025%20%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%20%D0%BD%D0%B0%20%D0%BF%D0%B5%D1%80%D0%B5%D0%B2%D0%BE%D0%B4%20%D0%90%D0%BA%D0%B0%D0%B4%D0%B5%D0%BC%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D0%BB%D0%B8%D1%82%D0%B8%D0%BA%D0%B0%20%D0%9F%D0%9F%D0%A3%202021%2021.04.2023%20%281%29.pdf",
+      "pages": 50,
+      "status": "candidate",
+      "web_inspection": "text_and_sample_pages_checked",
+      "notes": "Не подтверждены действующая редакция и условия использования; не выводить даты утверждения из URL.",
+      "local_path": null,
+      "sha256": null,
+      "indexed": false
+    },
+    {
+      "id": "KB-002",
+      "title": "Путеводитель обучающегося",
+      "format": "pdf",
+      "url": "https://ppu.edu.kz/doc/2025/august/putev_2025-rus.pdf",
+      "pages": 68,
+      "status": "candidate",
+      "web_inspection": "text_available",
+      "notes": "Визуальная проверка недоступна; проверить период действия информации и условия использования.",
+      "local_path": null,
+      "sha256": null,
+      "indexed": false
+    },
+    {
+      "id": "KB-003",
+      "title": "Положение о порядке предоставления мест в Доме студентов",
+      "format": "pdf",
+      "url": "https://ppu.edu.kz/doc/molodezh-polit/Polozhenie_o_zaselenii_i_vyselenii2.pdf",
+      "pages": 23,
+      "status": "hold",
+      "web_inspection": "text_and_sample_pages_checked",
+      "notes": "Версия 2 от 2022-08-09; ограничение копирования и распространения; проверить разрешение и актуальность.",
+      "local_path": null,
+      "sha256": null,
+      "indexed": false
+    },
+    {
+      "id": "KB-004",
+      "title": "Положение об исходящей академической мобильности",
+      "format": "pdf",
+      "url": "https://ppu.edu.kz/doc/2025/april/2905/%D0%9F%D0%9E%D0%9B%D0%9E%D0%96%D0%95%D0%9D%D0%98%D0%95%20%D0%9E%D0%91%20%D0%98%D0%A1%D0%A5%D0%9E%D0%94%D0%AF%D0%A9%D0%95%D0%99%20%D0%90%D0%9A%D0%90%D0%94%D0%95%D0%9C%D0%98%D0%A7%D0%95%D0%A1%D0%9A%D0%9E%D0%99%20%D0%9C%D0%9E%D0%91%D0%98%D0%9B%D0%AC%D0%9D%D0%9E%D0%A1%D0%A2%D0%98%20%D0%91%D0%A1%20%D0%B4%D0%BE%D0%B1%D0%B0%D0%B2%D0%B8%D0%BB%D0%B8%20%D0%BF%D1%83%D0%BD%D0%BA%D1%82%D1%8B%20%D0%BF%D0%BE%20%D0%B8%D0%BD%D1%82%D0%B5%D1%80%D0%B2%D1%8C%D1%8E%20%282%29.pdf",
+      "pages": null,
+      "status": "hold",
+      "web_inspection": "text_and_sample_pages_checked",
+      "notes": "На титуле 2024 год; ограничение несанкционированного копирования; проверить разрешение и редакцию.",
+      "local_path": null,
+      "sha256": null,
+      "indexed": false
+    },
+    {
+      "id": "KB-005",
+      "title": "Алгоритм подготовки документов",
+      "format": "html",
+      "url": "https://ppu.edu.kz/ru/algoritm-podgotovki-dokumentov",
+      "pages": null,
+      "status": "candidate",
+      "web_inspection": "search_excerpt_available",
+      "notes": "Проверить полный текст, дату и применимость перед индексацией.",
+      "local_path": null,
+      "sha256": null,
+      "indexed": false
+    },
+    {
+      "id": "KB-006",
+      "title": "Конкурс Erasmus+",
+      "format": "html",
+      "url": "https://ppu.edu.kz/ru/obyavlyaetsya-konkurs-na-akademiceskuyu-mobilnost",
+      "pages": null,
+      "status": "archive",
+      "web_inspection": "text_checked",
+      "notes": "Дедлайн 2024-03-13; только исторический поиск и тесты временного контекста.",
+      "local_path": null,
+      "sha256": null,
+      "indexed": false
+    },
+    {
+      "id": "KB-007",
+      "title": "Call centre",
+      "format": "html",
+      "url": "https://ppu.edu.kz/ru/callcentr",
+      "pages": null,
+      "status": "candidate",
+      "web_inspection": "text_checked",
+      "notes": "Динамический источник; проверить актуальность и доступность на выбранную дату.",
+      "local_path": null,
+      "sha256": null,
+      "indexed": false
+    }
+  ]
+}
