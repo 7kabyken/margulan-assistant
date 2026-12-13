@@ -1,0 +1,64 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #20243a;
+  background: #f6f7fb;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 36rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+h1, h2, p, dd {
+  margin: 0;
+}
+
+header p {
+  color: #596479;
+}
+
+section {
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid #e2e5ee;
+  border-radius: 1rem;
+  background: white;
+}
+
+h2 {
+  margin-bottom: .5rem;
+  font-size: 1.25rem;
+}
+
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .4rem 0;
+  border-top: 1px solid #e2e5ee;
+}
+
+dd {
+  text-align: right;
+}
+
+.success { color: #16745b; }
+.error { color: #9b2c2c; }
+
+button {
+  margin-top: 1rem;
+  padding: .6rem 1rem;
+  border: 0;
+  border-radius: .5rem;
+  color: white;
+  background: #4f46e5;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}

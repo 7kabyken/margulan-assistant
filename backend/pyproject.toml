@@ -1,0 +1,15 @@
+[project]
+name = "margulan-assistant-backend"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.168,<1",
+    "google-genai>=3.9,<4",
+    "pydantic>=2,<3",
+    "pydantic-settings>=2.16,<3",
+    "qdrant-client>=1.20,<2",
+    "uvicorn>=0.56,<1",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.29,<1", "pytest>=9.2,<10"]

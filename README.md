@@ -1,23 +1,63 @@
-# Margulan Assistant — Codex handoff
+# Margulan Assistant
 
-Пакет проектирования, **не готовое приложение**. Исходное задание: DevFest Pavlodar 2025; проект реализуется с современными инструментами, без предположения о дате фактического мероприятия. 24 часа — ограничение ТЗ. Цель — RAG по официальным документам Margulan University, не официальный университетский сервис.
+Независимый проект для хакатона по заданию DevFest Pavlodar 2025. Цель проекта — RAG по разрешённым документам Margulan University. В M1 доступна страница состояния локального API.
 
-## Передача в Codex
-1. Распаковать ZIP в новую рабочую папку (или аккуратно перенести в существующий репозиторий, не затирая изменения).
-2. Открыть корень `margulan-assistant/` в Codex IDE/CLI/приложении. При необходимости `git init`.
-3. Передать содержимое `START_CODEX.md` как первый запрос. Codex должен прочитать `AGENTS.md` и контрактные документы.
-4. Выполнить этапы из `docs/IMPLEMENTATION_PLAN.md`, передавая следующий запрос после проверки предыдущего. Не запускать несколько независимых агентов, изменяющих один контракт или один локальный индекс.
-5. Локально создать `.env` из `.env.example`, заполнить ключ и токен оператора. Не передавать их в чат или Git. Проверить модели и квоту. Собрать разрешённые документы по `data/sources.json` и пройти data gate.
+## Локальный запуск
 
-## Что внутри
-- `docs/TASK.md`: неизменённое исходное ТЗ.
-- `docs/SPECIFICATION.md`, `TECH_STACK.md`, `ARCHITECTURE.md`, `RAG_PIPELINE.md`, `DATABASE.md`: единая инженерная спецификация.
-- `docs/openapi.yaml`, `contracts/schema.sql`, `contracts/api-types.ts`: ранее подготовленные контракты; не реализация.
-- `prototype/`: ранее проверенный HTML-макет и скриншоты, только UX reference.
-- `docs/UI_SPECIFICATION.md`, `TESTING.md`, `ACCEPTANCE_CRITERIA.md`, `IMPLEMENTATION_PLAN.md`: реализация и приёмка.
-- `data/sources.json`: семь кандидатов с реальными ссылками, ни один не скачан и не индексирован в этом пакете.
+Нужны Python 3.12, [uv](https://docs.astral.sh/uv/getting-started/installation/) и Node.js 22.12+ или 24 с npm. Команды ниже рассчитаны на PowerShell. При запуске в другом терминале используйте `npm` вместо `npm.cmd`.
 
-## Практические блокеры
-Нет локального проверенного корпуса и реального API-ключа. Модели в конфигурации — предварительно выбранные идентификаторы, smoke test обязателен. Юридическая допустимость обработки документов, актуальность редакций, дата отсечения исторического корпуса не подтверждены. Не включать документы с `hold`, пока не разрешены. Если реконструируем именно мероприятие 2025 года, установить дату отсечения и проверить, что документы были доступны к ней; иначе описывать фактическую дату проверки. Результаты RAG и KPI пока не измерены.
+В первом терминале из корня репозитория запустите backend.
 
-Исходные контракты сохранены; дополнительные инварианты (например, paired document_id + index_revision, проверки offsets, временная применимость) описаны в документации, которую необходимо реализовать программно. Это не замена проверке FastAPI/OpenAPI и live integration.
+```powershell
+Set-Location backend
+uv sync --locked --python 3.12
+uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+Во втором терминале из корня репозитория запустите frontend.
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Откройте [страницу состояния](http://127.0.0.1:5173/). React запрашивает `/api/v1/health` через Vite на том же origin. Для запроса напрямую к FastAPI выполните `Invoke-RestMethod http://127.0.0.1:8000/api/v1/health`.
+
+Health проверяет SQLite и Qdrant Local. На чистом checkout проверки выполняются в памяти, счётчик готовых документов равен нулю. Если локальная БД существует, сервер читает из неё число разрешённых документов в статусе `ready`. Если путь Qdrant уже существует, сервер открывает его на время работы. Ошибка локальной зависимости возвращает HTTP 503 с тем же форматом `Health`. Запускайте один backend для одного пути Qdrant Local.
+
+Если политика Windows блокирует запуск `.venv\Scripts\python.exe` или загрузку DLL Python 3.12, команды ниже запускают тесты и API через Docker Desktop. Выполните их из корня репозитория, frontend запустите отдельно по инструкции выше.
+
+```powershell
+$runBackend = 'set -eu; python -m pip install --quiet uv==0.13.15; uv sync --locked --python /usr/local/bin/python; uv run --locked python -m pytest -q -p no:cacheprovider; exec uv run --locked uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1'
+docker run --rm --publish 127.0.0.1:8000:8000 `
+  --mount "type=bind,source=$PWD,target=/workspace,readonly" `
+  --workdir /workspace/backend --env UV_PROJECT_ENVIRONMENT=/tmp/margulan-venv `
+  --env PYTHONDONTWRITEBYTECODE=1 python:3.12-slim sh -c $runBackend
+```
+
+## Конфигурация и проверки
+
+Для настройки скопируйте `.env.example` в `.env` в корне репозитория. Backend разрешает относительные пути данных относительно корня репозитория независимо от текущей папки. Для локального health достаточно настроек по умолчанию.
+
+```powershell
+Set-Location backend
+uv run --locked python -m pytest -q
+uv run --locked python -m app.smoke_gemini
+```
+
+Для live smoke добавьте реальный `GEMINI_API_KEY` в корневой `.env`. Скрипт проверяет обычную генерацию, ответ по JSON Schema и векторы заданной размерности с обоими retrieval task types. При отсутствии ключа он выводит `BLOCKED` и завершается с кодом 2. В health поле `gemini_configured` показывает наличие ключа. Доступность моделей и квота проверяются отдельным live smoke. Корневой `.env` игнорируется Git, `GEMINI_API_KEY` и `OPERATOR_TOKEN` предназначены для backend. [Structured outputs Gemini](https://ai.google.dev/gemini-api/docs/structured-output) · [Эмбеддинги Gemini](https://ai.google.dev/gemini-api/docs/embeddings)
+
+Сборка и строгая проверка TypeScript из папки `frontend`.
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+```
+
+## Документы проекта
+
+- [Исходное ТЗ](docs/TASK.md), [спецификация](docs/SPECIFICATION.md) и [архитектура](docs/ARCHITECTURE.md).
+- [OpenAPI](docs/openapi.yaml), [схема SQLite](contracts/schema.sql) и [типы TypeScript](contracts/api-types.ts).
+- [План реализации](docs/IMPLEMENTATION_PLAN.md) и [результаты проверок](docs/IMPLEMENTATION_STATUS.md).
+- [UX-макет](prototype/prototype.html) и [кандидаты на включение в корпус](data/sources.json). Перед индексацией требуется проверить права, редакции и допустимость передачи документов в Gemini.
