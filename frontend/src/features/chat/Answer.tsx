@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Icon } from "../../components/Icons";
 import type { ActionStep, ChatResponse } from "../../shared/types/api";
 import { citationsFor, type Citation } from "../sources/evidence";
+import { InspectorTrace } from "./Inspector";
 
 const statusLabels: Record<ChatResponse["status"], string> = {
   answered: "Ответ по источникам",
@@ -10,7 +12,9 @@ const statusLabels: Record<ChatResponse["status"], string> = {
   conflicting_sources: "Источники расходятся",
 };
 
-export function Answer({ response, onSelect }: { response: ChatResponse; onSelect: (citation: Citation) => void }) {
+export function Answer({ response, onSelect, showDebug }: {
+  response: ChatResponse; onSelect: (citation: Citation) => void; showDebug: boolean;
+}) {
   const citations = citationsFor(response);
   const refsById = new Map(citations.map(citation => [citation.evidence.id, citation]));
   function links(ids: string[]) {
@@ -38,15 +42,6 @@ export function Answer({ response, onSelect }: { response: ChatResponse; onSelec
   const separateQuestion = response.clarification_question && !response.answer.includes(response.clarification_question);
   const missing = response.missing_information.filter(item => !response.clarification_question?.includes(item));
 
-  function stepDetails(step: ActionStep) {
-    return [
-      step.deadline && "Срок · " + step.deadline,
-      step.department && "Подразделение · " + step.department,
-      step.required_documents.length > 0 && "Документы · " + step.required_documents.join(", "),
-      ...step.conditions,
-    ].filter(Boolean);
-  }
-
   return <article className="answer">
     <header className="answer-heading">
       <span className="tile-icon"><Icon name="spark" /></span>
@@ -63,12 +58,49 @@ export function Answer({ response, onSelect }: { response: ChatResponse; onSelec
       <h3>Чего не хватает</h3><ul>{missing.map(item => <li key={item}>{item}</li>)}</ul>
     </div>}
     {response.action_plan.length > 0 && <div className="answer-divider">
-      <h3>План действий</h3><ol>
-        {[...response.action_plan].sort((a, b) => a.order - b.order).map(step => <li key={step.id}>
-          <strong>{step.title}</strong>{links(step.evidence_ids)}<p>{step.description}</p>
-          {stepDetails(step).map((detail, index) => <div className="small muted" key={index}>{detail}</div>)}
-        </li>)}
-      </ol>
+      <h3>План действий</h3>
+      <ActionChecklist key={response.request_id} requestId={response.request_id}
+        steps={response.action_plan} links={links} />
     </div>}
+    {showDebug && response.debug && <InspectorTrace debug={response.debug} requestId={response.request_id} />}
   </article>;
+}
+
+function ActionChecklist({ requestId, steps, links }: {
+  requestId: string; steps: ActionStep[]; links: (ids: string[]) => React.ReactNode;
+}) {
+  const storageKey = "margulan.journey." + requestId;
+  const [checked, setChecked] = useState(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+      if (Array.isArray(saved)) return new Set(steps.filter(step => saved.includes(step.id)).map(step => step.id));
+    } catch { /* Storage may be blocked. */ }
+    return new Set<string>();
+  });
+  function mark(id: string, done: boolean) {
+    const next = new Set(checked);
+    if (done) next.add(id);
+    else next.delete(id);
+    setChecked(next);
+    try {
+      if (next.size) localStorage.setItem(storageKey, JSON.stringify([...next]));
+      else localStorage.removeItem(storageKey);
+    } catch { /* The checkbox still works in memory. */ }
+  }
+  return <ol className="journey-list">
+    {[...steps].sort((a, b) => a.order - b.order).map(step => <li key={step.id} value={step.order}>
+      <div className="journey-heading">
+        <label className="check"><input type="checkbox" checked={checked.has(step.id)}
+          onChange={event => mark(step.id, event.target.checked)} />{step.title}</label>
+        {links(step.evidence_ids)}
+      </div>
+      <p>{step.description}</p>
+      <ul className="small muted">
+        {step.deadline && <li>Срок · {step.deadline}</li>}
+        {step.department && <li>Подразделение · {step.department}</li>}
+        {step.required_documents.length > 0 && <li>Документы · {step.required_documents.join(", ")}</li>}
+        {step.conditions.map(condition => <li key={condition}>Условие · {condition}</li>)}
+      </ul>
+    </li>)}
+  </ol>;
 }

@@ -825,6 +825,21 @@ components:
           additionalProperties:
             type: number
             minimum: 0
+        original_question:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2000
+          - type: 'null'
+        supplemental_retrieval:
+          anyOf:
+          - $ref: '#/components/schemas/RetrievalTrace'
+          - type: 'null'
+        gemini_http_attempts:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
       required:
       - retrieval
       - analysis_status

@@ -1,4 +1,4 @@
-import type { ChatRequest, ChatResponse, Document, DocumentList, Error as ErrorBody, Health, Upload } from "../types/api";
+import type { ChatRequest, ChatResponse, Document, DocumentList, Error as ErrorBody, Health, SearchRequest, SearchResponse, Upload } from "../types/api";
 
 export const API_ROOT = "/api/v1";
 const statusMessages: Record<number, string> = {
@@ -62,8 +62,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 const documentPath = (id: string) => "/documents/" + encodeURIComponent(id);
 export const api = {
   health: (signal: AbortSignal) => request<Health>("/health", { signal, allowDegradedHealth: true }),
-  chat: (body: ChatRequest, signal: AbortSignal) => request<ChatResponse>("/chat", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
+  chat: (body: ChatRequest, signal: AbortSignal, token?: string) => request<ChatResponse>("/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal, token,
+  }),
+  search: (body: SearchRequest, token: string, signal: AbortSignal) => request<SearchResponse>("/search", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal, token,
   }),
   documents: (token: string, signal: AbortSignal) => request<DocumentList>("/documents", { token, signal }),
   document: (id: string, token: string, signal: AbortSignal) => request<Document>(documentPath(id), { token, signal }),

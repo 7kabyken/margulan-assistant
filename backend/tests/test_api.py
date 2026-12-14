@@ -187,7 +187,14 @@ def test_chat_search_and_auth(api):
             text = sources[item["chunk_id"]]["text"]
             assert text[item["char_start"]:item["char_end"]] == item["quote"]
         debug = client.post(BASE + "/chat", json={**QUESTION, "include_debug": True}, headers=OPERATOR)
-        assert debug.status_code == 200 and debug.json()["debug"]["semantic_check"] == "passed"
+        assert debug.status_code == 200
+        data = debug.json()["debug"]
+        assert data["semantic_check"] == "passed" and data["citation_checks_passed"] is True
+        assert data["original_question"] == QUESTION["question"]
+        assert data["gemini_http_attempts"] == 0  # The test adapter does not send any HTTP requests.
+        assert data["supplemental_retrieval"] is None
+        assert data["retrieval"]["selected_context"][0]["text"] == trace["selected_context"][0]["text"]
+        assert {"embedding", "retrieval", "interpretation", "generation", "semantic_validation", "total"} <= data["timings_ms"].keys()
 
 
 def test_invalid_requests_and_uploads(api):

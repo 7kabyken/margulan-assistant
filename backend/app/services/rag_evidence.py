@@ -5,7 +5,7 @@ from uuid import UUID, uuid5
 
 from pydantic import Field, StringConstraints
 
-from app.schemas.rag import AnalysisStatus, Claim, Evidence, StrictModel
+from app.schemas.rag import ActionStep, AnalysisStatus, Claim, Evidence, StrictModel
 from app.services.retrieval import ContextChunk
 
 INJECTION = re.compile(
@@ -40,6 +40,8 @@ class Interpretation(StrictModel):
     status: AnalysisStatus
     facts: list[QuotedFact] = Field(max_length=10)
     missing: list[Missing] = Field(max_length=4)
+    open_questions: list[Short] = Field(default_factory=list, max_length=4)
+    is_procedure: bool = False
 
 
 class DraftClaim(StrictModel):
@@ -47,12 +49,24 @@ class DraftClaim(StrictModel):
     evidence: list[EvidenceNumber] = Field(min_length=1, max_length=6)
 
 
+class DraftStep(StrictModel):
+    title: Short
+    description: Short
+    deadline: Short | None
+    department: Short | None
+    required_documents: list[Short] = Field(max_length=8)
+    conditions: list[Short] = Field(max_length=8)
+    evidence: list[EvidenceNumber] = Field(min_length=1, max_length=6)
+
+
 class Draft(StrictModel):
     claims: list[DraftClaim] = Field(min_length=1, max_length=8)
+    steps: list[DraftStep] = Field(default_factory=list, max_length=8)
 
 
 class SemanticReview(StrictModel):
-    verdict: Literal["supported", "unsupported"]
+    unsupported_claims: list[Annotated[int, Field(ge=1, le=8)]] = Field(max_length=8)
+    unsupported_steps: list[Annotated[int, Field(ge=1, le=8)]] = Field(max_length=8)
     coverage: Literal["complete", "partial"]
 
 
@@ -63,12 +77,11 @@ class InvalidEvidence(ValueError):
 @dataclass(frozen=True)
 class VerifiedFact:
     label: int
-    text: str
     evidence: Evidence
     chunk: ContextChunk
 
     def prompt_data(self) -> dict:
-        return {"evidence": self.label, "fact": self.text, "quote": self.evidence.quote,
+        return {"evidence": self.label, "quote": self.evidence.quote,
                 "chunk_id": str(self.evidence.chunk_id), "scope": self.chunk.document.source_scope,
                 "temporal_status": self.chunk.source.temporal_status}
 
@@ -88,7 +101,7 @@ def verify_quotes(analysis: Interpretation, context: list[ContextChunk],
         evidence = Evidence(id=uuid5(request_id, f"{fact.chunk_id}:{start}:{end}"),
                             chunk_id=chunk.source.chunk_id, quote=chunk.source.text[start:end],
                             char_start=start, char_end=end)
-        facts[label] = VerifiedFact(label, fact.text, evidence, chunk)
+        facts[label] = VerifiedFact(label, evidence, chunk)
     if analysis.status in ("sufficient", "partial", "conflicting") and not facts:
         raise InvalidEvidence("no_cited_facts")
     if analysis.status == "conflicting" and len({fact.chunk.source.document_id for fact in facts.values()}) < 2:
@@ -101,20 +114,37 @@ def _numbers(text: str) -> set[str]:
     return {value.replace(",", ".") for value in _NUMBER.findall(compact)}
 
 
-def verify_claims(draft: Draft, facts: dict[int, VerifiedFact], request_id: UUID
-                  ) -> tuple[list[Claim], list[VerifiedFact]]:
-    claims = []
+def _verified_refs(labels: list[int], texts: list[str], facts: dict[int, VerifiedFact],
+                   error_code: str) -> list[VerifiedFact]:
+    if any(label not in facts for label in labels):
+        raise InvalidEvidence("unknown_evidence")
+    refs = [facts[label] for label in dict.fromkeys(labels)]
+    numbers = set().union(*(_numbers(ref.evidence.quote) for ref in refs))
+    unknown_version = any(ref.chunk.source.temporal_status == "unknown" for ref in refs)
+    for text in texts:
+        if (not text.strip() or INJECTION.search(text) or _URL.search(text) or not _numbers(text) <= numbers
+                or (unknown_version and _ASSERT_CURRENT.search(text))):
+            raise InvalidEvidence(error_code)
+    return refs
+
+
+def verify_draft(draft: Draft, facts: dict[int, VerifiedFact], request_id: UUID, *, is_procedure: bool
+                 ) -> tuple[list[Claim], list[ActionStep], list[VerifiedFact]]:
+    if draft.steps and not is_procedure:
+        raise InvalidEvidence("unexpected_action_plan")
+    claims, steps = [], []
     used = {}
     for index, claim in enumerate(draft.claims):
-        if any(label not in facts for label in claim.evidence):
-            raise InvalidEvidence("unknown_evidence")
-        refs = [facts[label] for label in dict.fromkeys(claim.evidence)]
-        numbers = set().union(*(_numbers(ref.evidence.quote) for ref in refs))
-        text = claim.text.strip()
-        if (not text or INJECTION.search(text) or _URL.search(text) or not _numbers(text) <= numbers
-                or (_ASSERT_CURRENT.search(text) and any(ref.chunk.source.temporal_status == "unknown" for ref in refs))):
-            raise InvalidEvidence("invalid_claim")
-        claims.append(Claim(id=uuid5(request_id, f"claim:{index}"), text=text,
+        refs = _verified_refs(claim.evidence, [claim.text], facts, "invalid_claim")
+        claims.append(Claim(id=uuid5(request_id, f"claim:{index}"), text=claim.text.strip(),
                             evidence_ids=list(dict.fromkeys(ref.evidence.id for ref in refs))))
         used.update((ref.label, ref) for ref in refs)
-    return claims, list(used.values())
+    for index, step in enumerate(draft.steps):
+        fields = step.model_dump(exclude={"evidence"})
+        texts = [step.title, step.description, *step.required_documents, *step.conditions]
+        texts.extend(value for value in (step.deadline, step.department) if value is not None)
+        refs = _verified_refs(step.evidence, texts, facts, "invalid_action_step")
+        steps.append(ActionStep(id=uuid5(request_id, f"step:{index}"), order=index + 1, **fields,
+                                evidence_ids=list(dict.fromkeys(ref.evidence.id for ref in refs))))
+        used.update((ref.label, ref) for ref in refs)
+    return claims, steps, list(used.values())

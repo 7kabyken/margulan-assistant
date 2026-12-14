@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icons";
 import { Answer } from "../features/chat/Answer";
+import { InspectorControls } from "../features/chat/Inspector";
 import { QUESTION_LIMIT, type useChat } from "../features/chat/useChat";
 import { citationsFor, type Citation } from "../features/sources/evidence";
 import { SourceExplorer } from "../features/sources/SourceExplorer";
@@ -18,10 +19,14 @@ const prompts = [
 ];
 
 const narrowQuery = "(max-width: 950px)";
-export function AssistantPage({ chat, focusComposer }: { chat: ReturnType<typeof useChat>; focusComposer: boolean }) {
+export function AssistantPage({ chat, focusComposer, operatorToken, setOperatorToken }: {
+  chat: ReturnType<typeof useChat>; focusComposer: boolean;
+  operatorToken: string; setOperatorToken: (token: string) => void;
+}) {
   const [question, setQuestion] = useState("");
   const [selected, setSelected] = useState<Citation | null>(null);
   const [narrow, setNarrow] = useState(() => matchMedia(narrowQuery).matches);
+  const [inspect, setInspect] = useState(false);
   const feed = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const sourceTrigger = useRef<HTMLElement | null>(null);
@@ -60,7 +65,7 @@ export function AssistantPage({ chat, focusComposer }: { chat: ReturnType<typeof
   }, [chat.turns]);
 
   function submit(value: string) {
-    if (chat.submit(value)) {
+    if (chat.submit(value, inspect)) {
       setQuestion("");
       setSelected(null);
       pinned.current = true;
@@ -86,6 +91,7 @@ export function AssistantPage({ chat, focusComposer }: { chat: ReturnType<typeof
         const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
         pinned.current = scrollHeight - scrollTop - clientHeight < 80;
       }}>
+        <InspectorControls token={operatorToken} setToken={setOperatorToken} enabled={inspect} setEnabled={setInspect} />
         {chat.turns.length === 0 ? <div className="welcome">
           <span className="welcome-icon"><Icon name="spark" /></span>
           <h1>Чем могу помочь?</h1>
@@ -98,15 +104,15 @@ export function AssistantPage({ chat, focusComposer }: { chat: ReturnType<typeof
         </div> : <div className="messages" role="log" aria-label="История диалога">
           {chat.turns.map(turn => <div className="turn" key={turn.id}>
             <p className="user-message">{turn.question}</p>
-            {turn.response && <Answer response={turn.response} onSelect={openSource} />}
+            {turn.response && <Answer response={turn.response} onSelect={openSource} showDebug={Boolean(operatorToken)} />}
             {turn.phase === "failed" && <ErrorNotice error={turn.error}
-              retry={!chat.waiting && turn === chat.turns.at(-1) ? () => { pinned.current = true; chat.retry(turn); } : undefined} />}
+              retry={!chat.waiting && turn === chat.turns.at(-1) ? () => { pinned.current = true; chat.retry(turn, inspect); } : undefined} />}
             {turn.phase === "waiting" && <div className="notice waiting" role="status">
               <span className="spinner" aria-hidden="true" /> Ожидаем ответ. Это может занять несколько секунд.
             </div>}
             {turn.phase === "cancelled" && <div className="notice" role="status">
               <p>Ожидание остановлено. Сервер ещё может обрабатывать вопрос.</p>
-              {!chat.waiting && turn === chat.turns.at(-1) && <button type="button" onClick={() => chat.retry(turn)}>Повторить</button>}
+              {!chat.waiting && turn === chat.turns.at(-1) && <button type="button" onClick={() => chat.retry(turn, inspect)}>Повторить</button>}
             </div>}
           </div>)}
         </div>}
@@ -119,10 +125,13 @@ export function AssistantPage({ chat, focusComposer }: { chat: ReturnType<typeof
             onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
+                if (!chat.waiting) event.currentTarget.form?.requestSubmit();
               }
             }} />
-          {chat.waiting ? <button type="button" className="stop" onClick={chat.stop}>Остановить ожидание</button>
+          {chat.waiting ? <button type="button" className="stop" onClick={event => {
+            event.preventDefault();
+            chat.stop();
+          }}>Остановить ожидание</button>
             : <button type="submit" className="primary" disabled={!size || size > QUESTION_LIMIT}>Отправить <span aria-hidden="true">↑</span></button>}
         </div>
         <div className="compose-help" id="compose-help">

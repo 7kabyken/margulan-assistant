@@ -58,11 +58,13 @@ async def _count_status(response: httpx.Response) -> None:
 
 
 class GeminiError(RuntimeError):
-    def __init__(self, code: ErrorCode, *, retryable: bool = False, provider_status: int | None = None):
+    def __init__(self, code: ErrorCode, *, retryable: bool = False, provider_status: int | None = None,
+                 output_issue: str | None = None):
         super().__init__(code)
         self.code = code
         self.retryable = retryable
         self.provider_status = provider_status
+        self.output_issue = output_issue
 
 
 class DocumentSummary(BaseModel):
@@ -120,7 +122,7 @@ def _retry_after(error: errors.APIError) -> float:
     except ValueError:
         try:
             date = parsedate_to_datetime(value)
-            seconds = (date - datetime.now(UTC)).total_seconds()
+            seconds = ((date if date.tzinfo is not None else date.replace(tzinfo=UTC)) - datetime.now(UTC)).total_seconds()
         except (ValueError, TypeError, OverflowError):
             return 0.0
     return max(0.0, seconds) if math.isfinite(seconds) else 0.0
@@ -165,7 +167,7 @@ class GeminiAdapter:
                         failure = GeminiError("unavailable", retryable=True)
                         retry_after = 0.0
                     except (ValidationError, json.JSONDecodeError, httpx.DecodingError):
-                        raise GeminiError("invalid_output") from None
+                        raise GeminiError("invalid_output", output_issue="provider_payload") from None
                     except ValueError:
                         raise GeminiError("request_rejected") from None
                     except httpx.TransportError:
@@ -200,13 +202,13 @@ class GeminiAdapter:
             model=self._settings.gemini_generation_model, contents=prompt, config=config
         ))
         if not response.candidates or response.candidates[0].finish_reason != types.FinishReason.STOP:
-            raise GeminiError("invalid_output")
+            raise GeminiError("invalid_output", output_issue="unfinished_generation")
         content = response.candidates[0].content
         if content is None:
-            raise GeminiError("invalid_output")
+            raise GeminiError("invalid_output", output_issue="empty_generation")
         text = "".join(part.text for part in (content.parts or []) if part.text and not part.thought)
         if not text.strip():
-            raise GeminiError("invalid_output")
+            raise GeminiError("invalid_output", output_issue="empty_generation")
         return text.strip()
 
     async def generate_text(self, prompt: str, *, system_instruction: str | None = None) -> str:
@@ -225,8 +227,9 @@ class GeminiAdapter:
         ))
         try:
             return schema.model_validate_json(text, strict=True, extra="forbid")
-        except ValidationError:
-            raise GeminiError("invalid_output") from None
+        except ValidationError as error:
+            issue = "invalid_json" if error.errors(include_input=False)[0]["type"] == "json_invalid" else "schema_validation"
+            raise GeminiError("invalid_output", output_issue=issue) from None
 
     async def summarize_text(self, text: str) -> DocumentSummary:
         return await self.generate_structured(text, DocumentSummary, system_instruction=_SUMMARY_INSTRUCTION)

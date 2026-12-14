@@ -134,6 +134,9 @@ export interface DebugTrace {
   citation_checks_passed: boolean | null;
   semantic_check: "not_run" | "passed" | "failed";
   timings_ms: Record<string, number>;
+  original_question?: string | null;
+  supplemental_retrieval?: RetrievalTrace | null;
+  gemini_http_attempts?: number | null;
 }
 
 export interface ChatResponse {

@@ -11,7 +11,7 @@ export function App() {
   const [healthRevision, setHealthRevision] = useState(0);
   const [menu, setMenu] = useState(false);
   const [chatRevision, setChatRevision] = useState(0);
-  const chat = useChat();
+  const chat = useChat(token);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   useEffect(() => { setMenu(false); }, [pathname]);
@@ -49,7 +49,8 @@ export function App() {
         <HealthStatus revision={healthRevision} />
       </header>
       <Routes>
-        <Route path="/" element={<AssistantPage key={chatRevision} chat={chat} focusComposer={chatRevision > 0} />} />
+        <Route path="/" element={<AssistantPage key={chatRevision} chat={chat} focusComposer={chatRevision > 0}
+          operatorToken={token} setOperatorToken={setToken} />} />
         <Route path="/knowledge" element={<KnowledgePage token={token} setToken={setToken} refreshHealth={refreshHealth} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

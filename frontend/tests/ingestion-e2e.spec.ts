@@ -40,4 +40,23 @@ test("uploads through FastAPI and answers with the newly indexed citation", asyn
   await expect(quote).toContainText("50 минутам");
   await expect(evidence.locator("mark")).toHaveText(await quote.innerText());
   await expect(evidence.getByRole("link", { name: "Открыть первоисточник" })).toHaveAttribute("href", row.url);
+
+  const denied = await request.post("/api/v1/chat", { data: { question: query, include_debug: true } });
+  expect(denied.status()).toBe(401);
+  await page.getByText("RAG Inspector", { exact: true }).click();
+  await page.getByLabel("Операторский токен").fill("test");
+  await page.getByRole("button", { name: "Включить диагностику" }).click();
+  const diagnosticReply = page.waitForResponse(reply => reply.url().endsWith("/api/v1/chat"));
+  await question(page, query);
+  const reply = await diagnosticReply;
+  expect(reply.status()).toBe(200);
+  const { debug } = await reply.json();
+  expect(debug.original_question).toBe(query);
+  expect(debug.gemini_http_attempts).toBe(0);
+  expect(debug.retrieval.candidates[0].score).toBeCloseTo(1);
+  const inspector = page.locator("article .inspector").last();
+  await inspector.getByText("Диагностика ответа").click();
+  await expect(inspector.getByText("Пройдена")).toHaveCount(2);
+  await inspector.getByText("Текст в контексте").click();
+  await expect(inspector.getByText(debug.retrieval.selected_context[0].text)).toBeVisible();
 });

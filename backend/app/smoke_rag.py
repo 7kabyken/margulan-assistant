@@ -88,7 +88,8 @@ async def run(ids: list[str], interval: float) -> int:
                           citations=audit.citation_checks_passed, semantic=audit.semantic_check,
                           timings_ms={key: round(value, 1) for key, value in audit.timings_ms.items()},
                           http_attempts=dict(audit.usage.attempts), http_status=dict(audit.usage.statuses),
-                          candidates=candidates, rejected_outputs=audit.rejected_outputs)
+                          candidates=candidates, rejected_outputs=audit.rejected_outputs,
+                          rejected_phases=audit.rejected_phases)
             print(json.dumps(result, ensure_ascii=False), flush=True)
         return int(failed)
 

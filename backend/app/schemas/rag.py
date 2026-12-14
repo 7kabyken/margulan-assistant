@@ -134,6 +134,9 @@ class DebugTrace(StrictModel):
     citation_checks_passed: bool | None
     semantic_check: Literal["not_run", "passed", "failed"]
     timings_ms: Timings
+    original_question: BoundedText | None = None
+    supplemental_retrieval: RetrievalTrace | None = None
+    gemini_http_attempts: NonNegativeInt | None = None
 
 
 class ChatResponse(StrictModel):

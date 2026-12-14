@@ -133,6 +133,39 @@ test("aborts the browser request and can start a new conversation", async ({ pag
   await expect(page.getByLabel("Вопрос", { exact: true })).toBeFocused();
 });
 
+test("locks duplicate submissions and ignores a late response after stopping", async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalFetch = window.fetch;
+    window.fetch = (input, init) => typeof input === "string" && input.endsWith("/chat")
+      ? originalFetch(input, { ...init, signal: undefined }) : originalFetch(input, init);
+  });
+  let release!: () => void;
+  const delayed = new Promise<void>(resolve => { release = resolve; });
+  const requests: string[] = [];
+  await page.route("**/api/v1/chat", async route => {
+    const text = route.request().postDataJSON().question;
+    requests.push(text);
+    if (text === "Первый") await delayed;
+    await route.fulfill({ json: { ...response, claims: [], answer: "Ответ: " + text } });
+  });
+  await page.goto("/");
+  const first = page.waitForRequest("**/api/v1/chat");
+  await question(page, "Первый");
+  await first;
+  await question(page, "Дубликат");
+  await expect(page.locator(".user-message")).toHaveCount(1);
+  await page.getByRole("button", { name: "Остановить ожидание" }).click();
+  await question(page, "Второй");
+  await expect(page.getByText("Ответ: Второй")).toBeVisible();
+  const late = page.waitForResponse(response => response.request().postDataJSON()?.question === "Первый");
+  release();
+  const lateResponse = await late;
+  await lateResponse.finished();
+  expect(requests).toEqual(["Первый", "Второй"]);
+  await expect(page.getByText("Ответ: Первый")).toHaveCount(0);
+  await expect(page.getByText("Ожидание остановлено.", { exact: false })).toBeVisible();
+});
+
 test("opens the exact quote, its metadata, the code-point highlight and the external source", async ({ page }) => {
   await page.route("**/api/v1/chat", route => route.fulfill({ json: response }));
   await page.goto("/");

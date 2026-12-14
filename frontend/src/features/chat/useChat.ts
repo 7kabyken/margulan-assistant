@@ -13,31 +13,44 @@ export interface Turn {
   history: HistoryMessage[];
 }
 
-export function useChat() {
+export function useChat(operatorToken: string) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const sequence = useRef(0);
-  const active = useRef<{ id: number; controller: AbortController } | null>(null);
+  const active = useRef<{ id: number; controller: AbortController; debug: boolean } | null>(null);
 
   useEffect(() => () => active.current?.controller.abort(), []);
+  useEffect(() => {
+    const pending = active.current;
+    if (pending?.debug) {
+      active.current = null;
+      pending.controller.abort();
+    }
+    setTurns(previous => previous.map(turn => {
+      if (pending?.debug && pending.id === turn.id) return { ...turn, phase: "cancelled" };
+      return turn.response?.debug ? { ...turn, response: { ...turn.response, debug: null } } : turn;
+    }));
+  }, [operatorToken]);
 
   function update(id: number, changes: Partial<Turn>) {
     setTurns(previous => previous.map(turn => turn.id === id ? { ...turn, ...changes } : turn));
   }
 
-  async function send(turn: Turn) {
+  async function send(turn: Turn, inspect: boolean) {
     const controller = new AbortController();
-    active.current = { id: turn.id, controller };
+    const debug = inspect && Boolean(operatorToken);
+    active.current = { id: turn.id, controller, debug };
     try {
-      const response = await api.chat({ question: turn.question, history: turn.history }, controller.signal);
-      if (!controller.signal.aborted) update(turn.id, { phase: "complete", response });
+      const body = { question: turn.question, history: turn.history, ...(debug && { include_debug: true }) };
+      const response = await api.chat(body, controller.signal, debug ? operatorToken : undefined);
+      if (active.current?.controller === controller) update(turn.id, { phase: "complete", response });
     } catch (error) {
-      if (!controller.signal.aborted) update(turn.id, { phase: "failed", error });
+      if (active.current?.controller === controller) update(turn.id, { phase: "failed", error });
     } finally {
       if (active.current?.controller === controller) active.current = null;
     }
   }
 
-  function submit(input: string) {
+  function submit(input: string, inspect = false) {
     const question = input.trim();
     if (active.current || !question || Array.from(question).length > QUESTION_LIMIT) return false;
     const completed = turns.filter(turn => turn.phase === "complete");
@@ -50,7 +63,7 @@ export function useChat() {
     }).slice(-8);
     const turn: Turn = { id: ++sequence.current, question, history, phase: "waiting" };
     setTurns(previous => [...previous, turn]);
-    void send(turn);
+    void send(turn, inspect);
     return true;
   }
 
@@ -62,10 +75,10 @@ export function useChat() {
     update(id, { phase: "cancelled" });
   }
 
-  function retry(turn: Turn) {
+  function retry(turn: Turn, inspect = false) {
     if (active.current) return;
     update(turn.id, { phase: "waiting", error: undefined });
-    void send(turn);
+    void send(turn, inspect);
   }
 
   function clear() {

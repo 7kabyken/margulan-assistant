@@ -195,6 +195,22 @@ def test_retry_after_beyond_budget_and_hanging_request(sdk_models):
     sdk_models.generate_content.assert_awaited_once()
 
 
+def test_retry_after_accepts_http_date_and_ignores_malformed_values(adapter, sdk_models, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+    from email.utils import format_datetime
+
+    sleep = AsyncMock()
+    monkeypatch.setattr(gemini.asyncio, "sleep", sleep)
+    retry_date = format_datetime(datetime.now(UTC) + timedelta(seconds=5), usegmt=True)
+    sdk_models.generate_content.side_effect = [
+        provider_error(503, retry_date), provider_error(429, "invalid"), generation("OK"),
+    ]
+    assert asyncio.run(adapter.generate_text("Prompt")) == "OK"
+    first, second = [call.args[0] for call in sleep.await_args_list]
+    assert 3 < first <= 5
+    assert second == 0.5
+
+
 def test_no_key_does_not_construct_sdk(monkeypatch):
     constructor = Mock(side_effect=AssertionError("SDK must not be called without a key"))
     monkeypatch.setattr(gemini.genai, "Client", constructor)

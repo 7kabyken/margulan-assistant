@@ -122,6 +122,7 @@ class Retrieval:
         return await asyncio.to_thread(self._active)
 
     async def search(self, search_query: str, vector: list[float], options: SearchOptions,
-                     active: dict[tuple[str, str], ReadyDocument]) -> tuple[RetrievalTrace, list[ContextChunk]]:
+                     active: dict[tuple[str, str], ReadyDocument], *,
+                     budget: int = CONTEXT_BYTES) -> tuple[RetrievalTrace, list[ContextChunk]]:
         points = await self.vectors.search(vector, tuple(active), limit=options.candidate_top_k)
-        return select_context(search_query, options, points, active)
+        return select_context(search_query, options, points, active, budget=budget)
