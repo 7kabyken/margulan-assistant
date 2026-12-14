@@ -42,6 +42,7 @@ class GeminiUsage:
     def __init__(self):
         self.attempts: Counter[str] = Counter()
         self.statuses: Counter[int] = Counter()
+        self.retries = 0
 
 
 request_usage: ContextVar[GeminiUsage | None] = ContextVar("gemini_request_usage", default=None)
@@ -155,6 +156,8 @@ class GeminiAdapter:
         try:
             async with asyncio.timeout_at(deadline):
                 for attempt in range(self._settings.api_max_retries + 1):
+                    usage = request_usage.get()
+                    attempts_before = sum(usage.attempts.values()) if usage is not None and attempt else 0
                     try:
                         return await call()
                     except errors.APIError as error:
@@ -172,6 +175,9 @@ class GeminiAdapter:
                         raise GeminiError("request_rejected") from None
                     except httpx.TransportError:
                         raise GeminiError("unavailable") from None
+                    finally:
+                        if usage is not None and attempt:
+                            usage.retries += sum(usage.attempts.values()) - attempts_before
 
                     delay = max(0.25 * 2**attempt, retry_after)
                     if (

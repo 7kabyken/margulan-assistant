@@ -41,6 +41,8 @@ _INTERPRET = _DATA + (
     "needs_clarification: для выбора из подтверждённых правил не хватает параметра ситуации; "
     "conflicting: два источника дают разные применимые ответы на тот же вопрос. "
     "Если источник отвечает на весь вопрос, используй sufficient, даже когда правило имеет оговорки. "
+    "Для вопроса о порядке действий достаточно подтверждённых действий и применимых условий. "
+    "Не требуй адреса, срока или формы заявления, если пользователь их не запрашивал. "
     "Отсутствие местной процедуры, личных данных или сведений вне темы означает insufficient, если нет отдельно "
     "подтверждённой части. Не подменяй прямо запрошенную внутреннюю процедуру общей нормой. "
     "Проверяй каждую часть вопроса независимо. Если есть полезный ответ хотя бы на одну часть, используй partial "
@@ -70,6 +72,7 @@ _GENERATE = _DATA + (
     "Если is_procedure=true, в steps включи только запрошенные действия, прямо подтверждённые цитатами. "
     "Для частичного ответа включи подтверждённые действия, если другие действия или детали неизвестны. "
     "Сохраняй подтверждённые условия и порядок. Не превращай варианты в обязательные последовательные шаги. "
+    "Различай орган, принимающий решение, и адресата подачи документов. Укажи адресата лишь при прямом подтверждении. "
     "Неизвестные сроки и подразделения оставляй null, списки документов и условий — пустыми. "
     "Если вопрос справочный, используй пустой steps. "
     "При repair исправь причину отклонения в rejected_draft. При invalid_claim или invalid_action_step "
@@ -89,6 +92,7 @@ _VERIFY = _DATA + (
     "Допустимо указать явно названный в календаре смежный период, если ответ сохраняет термин источника "
     "и не отождествляет его с запрошенным периодом. "
     "В каждом шаге проверь заголовок, описание, срок, подразделение, документы и условия по его цитатам. "
+    "Сведения о принимающем решение органе сами по себе не подтверждают адресата подачи документов. "
     "Оцени также заявленные зависимости между шагами. Позиция в списке сама по себе не задаёт обязательной "
     "последовательности, а незаполненные поля шага не содержат утверждений. "
     "В unsupported_claims и unsupported_steps перечисли номера с поля item конкретных утверждений и шагов, "
@@ -233,6 +237,25 @@ class RAGService:
             return embedding_input(question)
         return embedding_input(query)
 
+    async def _prepare_retrieval(self, request: ChatRequest, question: str,
+                                 active: dict[tuple[str, str], ReadyDocument], trace: RAGAudit
+                                 ) -> tuple[list[str], list[ContextChunk]]:
+        with trace.time("query_preparation"):
+            parts = _COMPOUND.split(question, maxsplit=1) if self.options.context_top_k > 1 else [question]
+            trace.search_query = await self._search_query(request, parts[0], trace)
+        if len(parts) == 2:
+            primary_limit = self.options.context_top_k // 2
+            trace.retrieval, primary = await self._retrieve(
+                trace.search_query, active, trace, primary_limit, budget=CONTEXT_BYTES // 2)
+            trace.supplemental_retrieval, secondary = await self._retrieve(
+                embedding_input(parts[1]), active, trace, self.options.context_top_k - primary_limit,
+                budget=CONTEXT_BYTES // 2)
+            context = list({chunk.source.chunk_id: chunk for chunk in [*primary, *secondary]}.values())
+        else:
+            trace.retrieval, context = await self._retrieve(
+                trace.search_query, active, trace, self.options.context_top_k, budget=CONTEXT_BYTES)
+        return parts, context
+
     async def _answer(self, request: ChatRequest, trace: RAGAudit) -> ChatResponse:
         request_id = uuid4()
         question = clean_user_text(request.question)
@@ -249,20 +272,7 @@ class RAGService:
         if self.gemini is None:
             raise RAGError("gemini_not_configured")
 
-        with trace.time("query_preparation"):
-            parts = _COMPOUND.split(question, maxsplit=1) if self.options.context_top_k > 1 else [question]
-            trace.search_query = await self._search_query(request, parts[0], trace)
-        if len(parts) == 2:
-            primary_limit = self.options.context_top_k // 2
-            trace.retrieval, primary = await self._retrieve(
-                trace.search_query, active, trace, primary_limit, budget=CONTEXT_BYTES // 2)
-            trace.supplemental_retrieval, secondary = await self._retrieve(
-                embedding_input(parts[1]), active, trace, self.options.context_top_k - primary_limit,
-                budget=CONTEXT_BYTES // 2)
-            context = list({chunk.source.chunk_id: chunk for chunk in [*primary, *secondary]}.values())
-        else:
-            trace.retrieval, context = await self._retrieve(
-                trace.search_query, active, trace, self.options.context_top_k, budget=CONTEXT_BYTES)
+        parts, context = await self._prepare_retrieval(request, question, active, trace)
         if not context:
             return self._response(request_id, "insufficient_context", language)
         with trace.time("revision_recheck"):
