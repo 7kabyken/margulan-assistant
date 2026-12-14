@@ -1,33 +1,40 @@
 # Системная архитектура
 
+Замороженная версия RAG — `4ee5030`. React и FastAPI работают через один origin: Vite проксирует `/api` при разработке, Nginx — при локальном запуске Compose. Публично доступного серверного окружения в поставке нет.
+
 ```mermaid
-flowchart TD
-  UI[React: Chat / Sources / Knowledge] --> API[FastAPI /api/v1]
-  API --> IG[Ingestion Service]
-  API --> RAG[RAG Service]
-  IG --> P[Parser / Normalizer / Chunker]
-  P --> G[Gemini Processing + Embeddings]
-  G --> Q[(Qdrant Local)]
-  IG --> S[(SQLite + Files)]
-  RAG --> E[Gemini Query Embedding]
-  E --> RET[Retrieval / Ranking]
-  RET --> Q
-  RET --> S
-  RET --> I[Gemini Context Interpreter]
-  I --> V[Evidence Validation]
-  V --> A[Gemini Answer Generator]
-  A --> F[Final Validation / Response Builder]
-  F --> UI
+flowchart LR
+    U["Студент / оператор"] --> W["React: чат, источники, база знаний"]
+    W --> P["Vite proxy или Nginx"]
+    P --> A["FastAPI /api/v1"]
+    A --> R["RAGService и Retrieval"]
+    A --> I["Admission Guard и очередь ingestion"]
+    R --> G["Google GenAI SDK"]
+    I --> G
+    R --> V[("Qdrant Local")]
+    I --> V
+    R --> S[("SQLite: активные ревизии")]
+    I --> S
+    I --> F[("Локальные оригиналы и обработанные файлы")]
+    G --> M["Gemini API"]
+    W -. "ссылка на первоисточник" .-> X["Официальные сайты"]
 ```
 
-Один процесс backend и один экземпляр каждого клиента через lifespan. RAG и ingestion — логические модули одного приложения. `app/api/{chat,documents,search,health}.py`, `core/{config,exceptions,logging}.py`, `schemas/`, `services/{gemini,parser,chunking,embeddings,ingestion,retrieval,interpreter,generator,validator,rag}.py`, `repositories/{documents,vectors}.py`, `prompts/`, `tests/`. Frontend: `src/pages`, `components/{chat,sources,journey,inspector,documents,layout}`, `hooks`, `services/api.ts`, `types/api.ts`. Допустимо объединять мелкие файлы. Не создавать пустые абстракции ради структуры.
+## Реализация
 
-## Runtime
-- FastAPI REST `/api/v1`; Vite proxy `/api` и Nginx proxy в сборке. CORS только нужным origins. Один worker Qdrant Local. Путь данных разрешать относительно корня репозитория либо абсолютный; README указывает единое правило, не создавать отдельные базы при смене cwd.
-- Ingestion: bounded queue/один consumer, HTTP 202 после сохранения файла и записи. SQLite transitions. На старте interrupted jobs -> failed с кодом и очисткой/изоляцией векторов. При ошибке не публиковать неполный индекс. На завершении lifespan корректно закрыть ресурсы.
-- Асинхронные Gemini запросы, ограниченный timeout/retry/backoff; не повторять неверные ключи/невалидные запросы. Учитывать `Retry-After`. Синхронные блокирующие операции вне event loop. SQLite connection per operation/thread, WAL. Qdrant Local access в одном выделенном исполнителе, не открывать из CLI одновременно с сервером.
-- Debug trace собирается сервером; не публикует секреты, скрытые рассуждения модели, лишние личные данные. Пропущенные этапы не выдавать за выполненные. Health проверяет локальные зависимости, `gemini_configured` — только конфигурацию, не live probe.
-- Операторский токен fail closed (если не задан, закрыть операции), сравнение constant-time, не логировать. В `include_debug=true` без токена вернуть 401. HTTP-ссылки валидировать, исключить `javascript:` и небезопасные URI; файлы безопасный storage_key, размер ограничивать во время загрузки; HTML показывать только как безопасный текст/attachment, не выполнять скрипты. Не запрашивать пользовательские URL сервером. React выводит текст без небезопасного HTML. В публичном режиме ограничить rate, HTTPS и загрузки. Секреты и данные не отправлять в логи.
+| Слой | Файлы и ответственность |
+|---|---|
+| REST и контракт | `backend/app/api/{health,rag,documents,errors,dependencies}.py`, `backend/app/schemas/`, `docs/openapi.yaml`, `contracts/api-types.ts`. Восемь операций: Health, Chat, Search, список, карточка, загрузка, файл и удаление. |
+| Ingestion | `services/{admission,ingestion,ingestion_queue,parser,chunking}.py`. Допуск и SHA-256, ограниченная очередь с одним потребителем, разбор, вызовы Gemini, публикация и очистка. CLI `app.ingest` использует тот же сервис и допускается при остановленном backend для этого индекса. |
+| Поиск и ответ | `services/{gemini,retrieval,rag,rag_evidence}.py`. Поиск по готовым парам ID и ревизии. Интерпретация, генерация, дословная и смысловая проверка доказательств. |
+| Хранилище | `repositories/{documents,files,vectors}.py`. SQLite — источник состояния, Qdrant — производный индекс. Файловое хранилище использует непрозрачные ключи и проверяет целостность оригиналов. |
+| Интерфейс | `frontend/src/pages/`, `features/{chat,knowledge,sources}/`, `shared/api/client.ts`. Цитаты раскрывают Source Explorer. Диагностика и управление базой используют операторский токен. Прогресс Student Journey хранится в браузере. |
+| Оценка | `evaluation/run_evaluation.py` вызывает тот же RAGService на изолированной копии базы. `score_evaluation.py` строит отчёт из сохранённых результатов и разметки. |
 
-## ADR
-Custom RAG вместо LangChain/LlamaIndex; SQLite — источник истины; Qdrant — производный индекс; два генеративных вызова (интерпретация/генерация) и один embedding на типичный запрос; дополнительная семантическая верификация при необходимости. Structured output не гарантирует правдивость. Student Journey — часть ответа, Inspector — debug, evaluation — отдельный скрипт через API. Контракт OpenAPI v1 с 8 операциями, DELETE P1. История ограничена и не является источником знаний.
+## Запуск и границы доступа
+
+FastAPI lifespan поднимает SQLite, Qdrant Local и асинхронный Google GenAI SDK. Qdrant создаётся и закрывается в выделенном однотредовом исполнителе. Межпроцессная блокировка защищает путь индекса от соседнего сервера или CLI. Очередь ingestion закрывается до клиентов. Незавершённые задачи восстанавливаются при следующем запуске. SQLite и парсинг выполняются вне цикла событий, разбор ingestion сериализован очередью.
+
+`X-Operator-Token` требуется для загрузки, списка, карточки, удаления, Search и Chat с `include_debug`. При пустом токене операторские операции закрыты. Публичная выдача файла требует разрешения текущего реестра и записи SQLite, статуса ready и совпадения байтового хеша. Для текущих девяти источников показываются ссылки на первоисточники. Сервер не загружает пользовательские URL.
+
+Генеративные данные поступают из утверждённого локального корпуса. Web-поиск не подключён к Gemini. Health проверяет SQLite и Qdrant, а `gemini_configured` показывает только наличие ключа. Ошибки провайдера остаются HTTP-ошибками. [RAG и жизненный цикл документа](RAG_PIPELINE.md)

@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    env_file: ${MARGULAN_ENV_FILE:-.env}
+    volumes:
+      - type: bind
+        source: ${MARGULAN_DATA_ROOT:-./data}
+        target: /srv/margulan/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "127.0.0.1:${MARGULAN_WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
