@@ -335,6 +335,9 @@ def test_shutdown_preserves_revision_committed_during_cancellation(api, monkeypa
 
 def test_http_chat_domain_statuses_and_semantic_error(api):
     client, gemini, _, guard, rows = api
+    rows[1]["source_scope"] = "national"
+    rows[1]["url"] = "https://old.adilet.zan.kz/rus/second"
+    guard.registry.write_text(json.dumps({"sources": rows}), encoding="utf-8")
     other_vector = [0.8, 0.6, *VECTOR[2:]]
     gemini.embed_documents.side_effect = lambda texts: [
         other_vector if rows[1]["title"] in text else VECTOR for text in texts

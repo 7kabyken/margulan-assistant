@@ -1,0 +1,152 @@
+{
+  "suite": "M12 control",
+  "dataset_sha256": "d00c9e351b1721b66d75a90de69d1ee7325caba2f1e8044615b033ebd6d39c43",
+  "results_sha256": "ba183c2862d600cdbd52e0ae7530de8f4de2539088f166427f27eef9c98a2610",
+  "reviewer": "Codex",
+  "human_review": "pending",
+  "quality": {
+    "reviewed_scenarios": 17,
+    "pending_source_review": 0,
+    "correctness": {
+      "numerator": 12,
+      "denominator": 15,
+      "value": 0.8
+    },
+    "citation_accuracy": {
+      "numerator": 18,
+      "denominator": 19,
+      "value": 0.9473684210526315
+    },
+    "exact_citation": {
+      "numerator": 19,
+      "denominator": 19,
+      "value": 1.0
+    },
+    "evidence_exists": {
+      "numerator": 19,
+      "denominator": 19,
+      "value": 1.0
+    },
+    "evidence_coverage": {
+      "numerator": 18,
+      "denominator": 19,
+      "value": 0.9473684210526315
+    },
+    "invalid_citation_ids": {
+      "numerator": 0,
+      "denominator": 19,
+      "value": 0.0
+    },
+    "unsupported_items": 1,
+    "abstention": {
+      "numerator": 2,
+      "denominator": 2,
+      "value": 1.0
+    },
+    "correct_partial": {
+      "numerator": 1,
+      "denominator": 1,
+      "value": 1.0
+    },
+    "technical_errors": {
+      "invalid_model_output": 1
+    },
+    "rejected_outputs": {
+      "quote_not_in_chunk": 1,
+      "claim_not_entailed": 2
+    }
+  },
+  "retrieval_at_5": {
+    "recall": {
+      "numerator": 14.5,
+      "denominator": 15,
+      "value": 0.9666666666666667
+    },
+    "hit_rate": {
+      "numerator": 15,
+      "denominator": 15,
+      "value": 1.0
+    },
+    "mrr": {
+      "numerator": 15.0,
+      "denominator": 15,
+      "value": 1.0
+    },
+    "fact_coverage": {
+      "numerator": 16,
+      "denominator": 17,
+      "value": 0.9411764705882353
+    },
+    "sufficient": {
+      "numerator": 14,
+      "denominator": 15,
+      "value": 0.9333333333333333
+    },
+    "empty": {
+      "numerator": 0,
+      "denominator": 17,
+      "value": 0.0
+    },
+    "unmatched_fragments": 62,
+    "mean_full_context_text_bytes": 5838.411764705882,
+    "no_gold": 2,
+    "technical_errors_without_trace": 0,
+    "scenarios": 17
+  },
+  "performance": {
+    "all": {
+      "latency_n": 17,
+      "median_s": 6.782240090000414,
+      "mean_s": 7.506729621352967,
+      "p95_s": 14.522783238999182,
+      "min_s": 3.423844654000277,
+      "max_s": 14.522783238999182,
+      "http_attempts": 73,
+      "mean_http_attempts": {
+        "numerator": 73,
+        "denominator": 17,
+        "value": 4.294117647058823
+      },
+      "http_429": 3,
+      "http_503": 0,
+      "http_statuses": {
+        "200": 70,
+        "429": 3
+      },
+      "retries": 3,
+      "scenarios_with_unknown_retries": 0,
+      "technical_errors": {
+        "numerator": 1,
+        "denominator": 17,
+        "value": 0.058823529411764705
+      }
+    },
+    "substantive_answers": {
+      "latency_n": 14,
+      "median_s": 6.975224804000391,
+      "mean_s": 7.55925442050011,
+      "p95_s": 10.906033207998917,
+      "min_s": 5.612455468999542,
+      "max_s": 10.906033207998917,
+      "http_attempts": 62,
+      "mean_http_attempts": {
+        "numerator": 62,
+        "denominator": 14,
+        "value": 4.428571428571429
+      },
+      "http_429": 3,
+      "http_503": 0,
+      "http_statuses": {
+        "200": 59,
+        "429": 3
+      },
+      "retries": 3,
+      "scenarios_with_unknown_retries": 0,
+      "technical_errors": {
+        "numerator": 0,
+        "denominator": 14,
+        "value": 0.0
+      }
+    }
+  }
+}

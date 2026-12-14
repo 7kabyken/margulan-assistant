@@ -22,6 +22,7 @@ class ContextChunk:
     source: Source
     document: ReadyDocument
     section: str | None
+    document_start: int | None = None
 
     def prompt_data(self) -> dict:
         return {
@@ -46,7 +47,7 @@ def _source(point: ScoredPoint, row: ReadyDocument, score: float) -> ContextChun
         clause=payload.get("clause"), text=payload["text"], score=score,
         temporal_status=row.temporal_status, version=row.version,
     )
-    return ContextChunk(source, row, payload.get("section"))
+    return ContextChunk(source, row, payload.get("section"), payload.get("document_char_start"))
 
 
 def select_context(search_query: str, options: SearchOptions, points: list[ScoredPoint],

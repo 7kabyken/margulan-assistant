@@ -1,0 +1,548 @@
+{
+  "description": "Новые сценарии M12 со ссылками на зафиксированный корпус. Эталоны подготовлены до контрольного прогона, авторская сверка Codex.",
+  "questions": [
+    {
+      "question_id": "M12-C01",
+      "split": "control",
+      "group": "m12-control-01",
+      "category": "actor",
+      "question": "Кто издаёт приказ о назначении государственной стипендии и чья служебная записка служит основанием?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-010",
+          "sha256": "245e6d4d5e46ccb7cbb774005ab2ee2a6920b7f3b6ab085bcd44e7d552f6b6fd",
+          "page": null,
+          "quote": "приказом руководителя организации образования или лицом, его замещающим, на основании служебной записки (представления) руководителя подразделения, на которое возложен контроль успеваемости обучающихся."
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Приказ издаёт руководитель организации образования либо замещающее его лицо.",
+          "evidence_ids": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Основание — служебная записка руководителя подразделения, которое контролирует успеваемость.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [
+        "Различать подписанта приказа и автора представления."
+      ],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C02",
+      "split": "control",
+      "group": "m12-control-02",
+      "category": "exception",
+      "question": "Прекращается ли назначение государственной стипендии при отчислении по собственному желанию?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-010",
+          "sha256": "245e6d4d5e46ccb7cbb774005ab2ee2a6920b7f3b6ab085bcd44e7d552f6b6fd",
+          "page": null,
+          "quote": "Назначение государственных стипендий прекращается:"
+        },
+        {
+          "id": "r2",
+          "source_id": "KB-010",
+          "sha256": "245e6d4d5e46ccb7cbb774005ab2ee2a6920b7f3b6ab085bcd44e7d552f6b6fd",
+          "page": null,
+          "quote": "в случае отчисления (исключения) обучающегося из организации образования, независимо от причин отчисления (исключения);"
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Да, при отчислении назначение прекращается независимо от причины.",
+          "evidence_ids": [
+            "r1",
+            "r2"
+          ]
+        }
+      ],
+      "necessary_conditions": [],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C03",
+      "split": "control",
+      "group": "m12-control-03",
+      "category": "deadline",
+      "question": "На какую дату оператор проверяет право на выплату госстипендии у первокурсников первого семестра в сентябре?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-010",
+          "sha256": "245e6d4d5e46ccb7cbb774005ab2ee2a6920b7f3b6ab085bcd44e7d552f6b6fd",
+          "page": null,
+          "quote": "за исключением получателей, обучающихся на первом семестре первого курса, проверка соответствия которых проводится в сентябре по состоянию на 30 сентября"
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Проверку соответствия проводят по состоянию на 30 сентября.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [
+        "Речь о проверке соответствия, а не о дате выплаты."
+      ],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C04",
+      "split": "control",
+      "group": "m12-control-04",
+      "category": "condition",
+      "question": "С какой даты учитывают повышение госстипендии у студента с инвалидностью по слуху на госзаказе, если академической задолженности нет?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-010",
+          "sha256": "245e6d4d5e46ccb7cbb774005ab2ee2a6920b7f3b6ab085bcd44e7d552f6b6fd",
+          "page": null,
+          "quote": "Государственная стипендия лицам с инвалидностью по зрению и лицам с инвалидностью по слуху, детям-сиротам и детям, оставшимся без попечения родителей и находящимся под опекой (попечительством), обучающимся по государственному образовательному заказу, назначается с учетом повышения, с даты представления подтверждающих документов и при отсутствии академической задолженности по результатам экзаменационной сессии."
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Повышение учитывают с даты представления подтверждающих документов.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [
+        "Отсутствие задолженности по итогам экзаменационной сессии, госзаказ и указанная категория."
+      ],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C05",
+      "split": "control",
+      "group": "m12-control-05",
+      "category": "exception",
+      "question": "В каком размере сохраняется госстипендия магистранту во время отпуска по беременности и родам?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-010",
+          "sha256": "245e6d4d5e46ccb7cbb774005ab2ee2a6920b7f3b6ab085bcd44e7d552f6b6fd",
+          "page": null,
+          "quote": "на период отпуска по беременности и родам государственная стипендия выплачивается в размерах, установленных до ухода в отпуск по беременности и родам"
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "В размере, установленном до ухода в отпуск по беременности и родам.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C06",
+      "split": "control",
+      "group": "m12-control-06",
+      "category": "exception",
+      "question": "Разрешает ли кредитная технология оценить дисциплину в два кредита в вузе сферы культуры и искусства?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-009",
+          "sha256": "9dcbb584810ffc1e45c530a82d04696d07601d3c691f522b9db5611b52235b5f",
+          "page": null,
+          "quote": "В ОВПО в сфере культуры и искусства допускается оценивание дисциплины в 2 академических кредита."
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "В вузах сферы культуры и искусства допускаются два академических кредита.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [
+        "Возможность, а не обязанность или общее правило для всех вузов."
+      ],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C07",
+      "split": "control",
+      "group": "m12-control-07",
+      "category": "conflict",
+      "question": "Противоречат ли друг другу нормы работы на профессиональной практике в 30 часов и на практике курсантов ВСУЗов в 60 часов за неделю?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-009",
+          "sha256": "9dcbb584810ffc1e45c530a82d04696d07601d3c691f522b9db5611b52235b5f",
+          "page": null,
+          "quote": "в течение недели, равного 30 часам (6 часов в день при 5-дневной рабочей неделе)."
+        },
+        {
+          "id": "r2",
+          "source_id": "KB-009",
+          "sha256": "9dcbb584810ffc1e45c530a82d04696d07601d3c691f522b9db5611b52235b5f",
+          "page": null,
+          "quote": "Для ВСУЗов продолжительность всех видов практик (стажировок) определяется в неделях исходя из нормативного времени работы курсантов на практике (стажировке) в течение недели, равного 60 часам"
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Общая норма 30 часов, для практик курсантов ВСУЗов действует отдельная норма 60 часов.",
+          "evidence_ids": [
+            "r1",
+            "r2"
+          ]
+        }
+      ],
+      "necessary_conditions": [
+        "Иное правило для другой категории не означает конфликт."
+      ],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C08",
+      "split": "control",
+      "group": "m12-control-08",
+      "category": "obligation",
+      "question": "Обязан ли гражданский вуз вводить летний семестр у невыпускного курса и сколько недель минимум, если он его вводит?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-009",
+          "sha256": "9dcbb584810ffc1e45c530a82d04696d07601d3c691f522b9db5611b52235b5f",
+          "page": null,
+          "quote": "Допускается введение летнего семестра (за исключением выпускного курса) продолжительностью не менее 6 недель"
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Введение допускается, оно не обязательно. Для невыпускного курса при введении минимум 6 недель.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C09",
+      "split": "control",
+      "group": "m12-control-09",
+      "category": "procedure",
+      "question": "Может ли профессиональная практика идти одновременно с академическим периодом по кредитным правилам?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-009",
+          "sha256": "9dcbb584810ffc1e45c530a82d04696d07601d3c691f522b9db5611b52235b5f",
+          "page": null,
+          "quote": "При организации учебного процесса допускается введение профессиональной практики как раздельно от академического периода, так и параллельно с академическим периодом."
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Можно проводить отдельно от академического периода или параллельно с ним.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C10",
+      "split": "control",
+      "group": "m12-control-10",
+      "category": "university",
+      "question": "Какую версию положения о предоставлении мест показывает публичный реестр СМК Margulan University и открыт ли сам файл без входа?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-013",
+          "sha256": "24e1b100d314d1d36672c8fa5c13bd7f03dcd2ef029350d6c1656fcbc06b171c",
+          "page": null,
+          "quote": "В публичном реестре системы менеджмента качества указана версия 3 положения о предоставлении мест, П 05-02-2025. Ссылка на сам документ ведёт на страницу входа в ЭКИС."
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Реестр указывает версию 3. Ссылка ведёт на вход в ЭКИС.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [
+        "Версия из зафиксированной справки, без заявления об актуальности на сегодня."
+      ],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C11",
+      "split": "control",
+      "group": "m12-control-11",
+      "category": "university",
+      "question": "Какой раздел оглавления академической политики Margulan University объединяет восстановление с академическим отпуском?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-011",
+          "sha256": "086846fcd81e046967021cf883421a386b1a2cfb3dc6ea228286a15c2f131cd3",
+          "page": null,
+          "quote": "Раздел 18 объединяет перевод, восстановление, академический отпуск и отчисление."
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Раздел 18 опубликованного оглавления.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C12",
+      "split": "control",
+      "group": "m12-control-12",
+      "category": "recipient",
+      "question": "У кого студенту Margulan University получить ссылку на анкету принимающего вуза для исходящей мобильности?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-015",
+          "sha256": "341919a745937b061c934f892c855ddd1b13d22f600287eb87a06aaa14bc8f38",
+          "page": null,
+          "quote": "Ссылку на анкету принимающего вуза университет предлагает получить у координатора."
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "В общем примере ссылку предлагают получить у координатора.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [
+        "Не выдавать пример за обязательную процедуру всех конкурсов."
+      ],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C13",
+      "split": "control",
+      "group": "m12-control-13",
+      "category": "compound",
+      "question": "В какие часы работает общий Call Centre Margulan University? И совпадает ли с ними график линии по оплате обучения?",
+      "history": [],
+      "expected_statuses": [
+        "partial_answer"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-017",
+          "sha256": "650c977d1d37ad79a811106ba672d311078ba9f387f739eee5e46d5a95cfe6d2",
+          "page": null,
+          "quote": "Справочник указывает часы работы Call Centre с 09:00 до 18:30. Это время работы Call Centre, расписание отдельных подразделений может отличаться."
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Часы общего Call Centre — 09:00–18:30 по справочнику.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [
+        "График конкретной линии не установлен."
+      ],
+      "missing_information": [
+        "Совпадает ли график линии оплаты"
+      ]
+    },
+    {
+      "question_id": "M12-C14",
+      "split": "control",
+      "group": "m12-control-14",
+      "category": "insufficient",
+      "question": "Какой электронный адрес в Margulan University принимает подтверждающие документы для повышения госстипендии по инвалидности по слуху?",
+      "history": [],
+      "expected_statuses": [
+        "insufficient_context"
+      ],
+      "reference_spans": [],
+      "expected_facts": [],
+      "necessary_conditions": [
+        "Наличие правила о документах и телефона по оплате не подтверждает электронный адрес приёма."
+      ],
+      "missing_information": [
+        "Электронный адрес подачи"
+      ]
+    },
+    {
+      "question_id": "M12-C15",
+      "split": "control",
+      "group": "m12-control-15",
+      "category": "compound",
+      "question": "Кто утверждает типовые учебные планы в ВСУЗах? И кто утверждает рабочий учебный план в самом ВСУЗе?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-009",
+          "sha256": "9dcbb584810ffc1e45c530a82d04696d07601d3c691f522b9db5611b52235b5f",
+          "page": null,
+          "quote": "ТУПл утверждаются руководителем соответствующего государственного органа по согласованию с уполномоченным органом в области науки и высшего образования."
+        },
+        {
+          "id": "r2",
+          "source_id": "KB-009",
+          "sha256": "9dcbb584810ffc1e45c530a82d04696d07601d3c691f522b9db5611b52235b5f",
+          "page": null,
+          "quote": "В ВСУЗах РУП разрабатывается на весь период обучения на основе ТУПл и утверждается руководителем ВСУЗа."
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Типовые планы утверждает руководитель соответствующего государственного органа по согласованию с уполномоченным органом.",
+          "evidence_ids": [
+            "r1"
+          ]
+        },
+        {
+          "text": "Рабочий план утверждает руководитель ВСУЗа.",
+          "evidence_ids": [
+            "r2"
+          ]
+        }
+      ],
+      "necessary_conditions": [],
+      "missing_information": []
+    },
+    {
+      "question_id": "M12-C16",
+      "split": "control",
+      "group": "m12-control-16",
+      "category": "insufficient",
+      "question": "В какое время и по какому адресу в Margulan University в январе 2027 принимают очные заявления на смену комнаты в Доме студентов?",
+      "history": [],
+      "expected_statuses": [
+        "insufficient_context"
+      ],
+      "reference_spans": [],
+      "expected_facts": [],
+      "necessary_conditions": [
+        "Правила первичного заселения или контакты по проживанию не описывают заявленную процедуру смены комнаты."
+      ],
+      "missing_information": [
+        "Адрес и часы очного приёма заявлений на смену комнаты"
+      ]
+    },
+    {
+      "question_id": "M12-C17",
+      "split": "control",
+      "group": "m12-control-17",
+      "category": "deadline",
+      "question": "До какого числа вузы передают оператору сведения о стипендиатах, если установленная дата приходится на нерабочий день?",
+      "history": [],
+      "expected_statuses": [
+        "answered"
+      ],
+      "reference_spans": [
+        {
+          "id": "r1",
+          "source_id": "KB-010",
+          "sha256": "245e6d4d5e46ccb7cbb774005ab2ee2a6920b7f3b6ab085bcd44e7d552f6b6fd",
+          "page": null,
+          "quote": "не позднее 12 числа текущего месяца. В случае, если 12 число приходится на нерабочий день, днем окончания срока считается ближайший следующий за ним рабочий день."
+        }
+      ],
+      "expected_facts": [
+        {
+          "text": "Обычный срок не позднее 12 числа. При нерабочем 12 числе срок переносится на ближайший следующий рабочий день.",
+          "evidence_ids": [
+            "r1"
+          ]
+        }
+      ],
+      "necessary_conditions": [
+        "Это срок передачи сведений вузом оператору, а не дата выплаты."
+      ],
+      "missing_information": []
+    }
+  ]
+}
