@@ -13,7 +13,10 @@ dist/
 *.db-wal
 *.db-shm
 *.db-journal
-/data/raw/
+/data/raw/*
+!/data/raw/KB-008_higher_education_rules.html
+!/data/raw/KB-009_credit_technology.html
+!/data/raw/KB-010_state_scholarships.html
 /data/qdrant/
 /data/processed/
 /backend/data/
