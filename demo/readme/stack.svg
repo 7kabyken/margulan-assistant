@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 548 36" role="img" aria-labelledby="title">
+  <title id="title">Python 3.12, React 19, Gemini API, SQLite and Qdrant Local</title>
+  <g font-family="system-ui,sans-serif" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="middle">
+    <rect x="0.5" y="2.5" width="110" height="31" rx="7" fill="#eef2ff" stroke="#c7d2fe"/>
+    <text x="55.5" y="18" fill="#312e81">Python 3.12</text>
+    <rect x="121.5" y="2.5" width="95" height="31" rx="7" fill="#eef2ff" stroke="#c7d2fe"/>
+    <text x="169" y="18" fill="#312e81">React 19</text>
+    <rect x="227.5" y="2.5" width="105" height="31" rx="7" fill="#eef2ff" stroke="#c7d2fe"/>
+    <text x="280" y="18" fill="#312e81">Gemini API</text>
+    <rect x="343.5" y="2.5" width="204" height="31" rx="7" fill="#eef2ff" stroke="#c7d2fe"/>
+    <text x="445.5" y="18" fill="#312e81">SQLite / Qdrant Local</text>
+  </g>
+</svg>

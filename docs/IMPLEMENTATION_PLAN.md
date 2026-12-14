@@ -1,5 +1,7 @@
 # Development backlog — 24h
 
+> Исходный план этапов. Выполнение и результаты проверок зафиксированы в [журнале реализации](IMPLEMENTATION_STATUS.md).
+
 Time windows are elapsed hackathon hours, not estimates of Codex runtime. Parallel work assumes multiple participants; team size not confirmed. If one developer/agent, prioritize P0 vertical slice and merge M2–M6 in order. Do not extend scope. Start with one real authorized document; scale only after end-to-end success. Data gate and API key checks start immediately in parallel. All tasks require test output and status log; never mark live as passed with mocks.
 
 | ID | Priority / window | Dependency | Deliverable + exit gate |

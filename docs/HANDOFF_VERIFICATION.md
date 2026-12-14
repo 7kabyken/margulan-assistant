@@ -1,5 +1,7 @@
 # Handoff verification
 
+> Историческая проверка заготовки проекта до реализации. Состояние готового приложения описано в [карточке выпуска](FINAL_RELEASE.md).
+
 - Original TASK.md byte-identical: PASS
 - API/SQL/TS/HTML and screenshots byte-identical: PASS
 - Source registry: 7 candidates, only project name changed, none indexed: PASS

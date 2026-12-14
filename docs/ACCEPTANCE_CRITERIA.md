@@ -1,5 +1,7 @@
 # Definition of Done
 
+> Критерии приёмки. Результаты финальной целевой проверки и открытые ограничения приведены в [карточке выпуска](FINAL_RELEASE.md).
+
 P0 is mandatory for delivery; P1 is optional enhancement. The organizer requires real self-collected data, Gemini API, vectorization, RAG, UI, search validation, source links/refusal and working prototype + presentation or demo video. Internal targets not organizer thresholds.
 
 - [ ] A01: Official corpus actually collected, allowed for external processing and excerpts, locally available, checksums/versions/scope recorded; no PII or unauthorized files. Demonstrate ingestion of a permitted document.

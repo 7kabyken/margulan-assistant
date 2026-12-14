@@ -1,16 +1,22 @@
-# UX/UI — реализация React
+# Интерфейс Margulan Assistant
 
-Reference: `prototype/prototype.html`, desktop.png, knowledge.png, mobile.png. Это автономный макет, все ответы/цитаты/score в нём демонстрационные. Не переносить mock data в production. Независимый проект, без официальной айдентики и утверждений о партнёрстве.
+В приложении две страницы. [Код маршрутов](../frontend/src/app/App.tsx) · [Скриншоты работающего приложения](../README.md)
 
-Две страницы: `/` Assistant, `/knowledge` Knowledge Base. Desktop: sidebar 248px, чат, evidence panel ~290px; mobile: collapsible sidebar, источники под ответом или drawer. Светлый стиль, system UI, primary #4F46E5, primary-soft #EEEDFF, bg #F6F7FB, surface #FFFFFF, fg #20243A, muted #677087, border #E2E5EE, success #16745B, warning #92601D, error #9B2C2C. Размер текста 15–16px, заголовки 28–30/18–20px, secondary 12–13px, radius 8–16px, spacing 4px. Контраст, labels, focus, keyboard, aria-live для статуса, mobile 390px без overflow.
+| Страница | Поведение |
+|---|---|
+| `/` · Ассистент | Чат, новый диалог, остановка ожидания ответа, состояния загрузки и ошибки. Цитаты открывают панель источников. |
+| `/knowledge` · База знаний | Просмотр документов и карточек, поиск по названию, фильтры по категории и статусу, загрузка и подтверждение удаления. Доступ открывается операторским токеном. |
 
-Chat: welcome prompts, question/composer, loading (не имитировать этапы без данных), answer/partial/clarification/insufficient/conflicting, API errors и retry. Render claims с clickable evidence IDs и backend answer без дублирования фактов; citation открывает quote, doc title, physical PDF page, clause, version/temporal status, URL. Ссылки безопасные, target blank с rel=noopener noreferrer. React state для history (≤8 messages, 2000 chars each), не отправлять системные инструкции или предыдущие claims как evidence. ChatResponse types from contracts. No unsafe HTML injection.
+## Ответ и источник
 
-Student Journey (P1): action_plan с ordered steps, conditions, deadline/department/documents только если известны, evidence links для каждого. Checkbox progress per answer в localStorage (без PII и токенов). Clarification может инициировать следующий запрос с историей. Если расширение не готово — не показывать fake plan.
+Чат отображает пять доменных состояний API: ответ по источникам, частичный ответ, запрос уточнения, недостаточность данных и конфликт источников. Технические ошибки отображаются отдельно. Ввод ограничен 2000 символами Unicode. Клиент отправляет до восьми элементов истории, включая предыдущие вопросы и при наличии уточняющие реплики сервера. Текст предыдущих ответов с фактами в историю не включается. Состояние диалога хранится в React и сбрасывается после обновления страницы. [Чат](../frontend/src/features/chat/useChat.ts) · [Отображение ответа](../frontend/src/features/chat/Answer.tsx)
 
-Knowledge: operator token вводится локально в текущей сессии (memory, не в build и не в persistent storage). GET documents, POST multipart file/title/category/source_url/rights/version/dates. Список готовых и неготовых, реальные счётчики, опрос detail 1–2s до ready/failed; cancel poll on unmount, handle errors. Не показывать придуманный процент загрузки/индексации. Не отправлять документ без явного подтверждения rights. Не обещать OCR. DELETE optional P1 с подтверждением. Ссылки только разрешённые.
+Цитата открывает точный фрагмент и доступные метаданные, включая пункт, страницу PDF, версию и статус актуальности. В панели можно раскрыть фрагмент с подсветкой и перейти к первоисточнику. Для узкого экрана просмотр источника открывается как диалог. Student Journey появляется при наличии `action_plan` в ответе. Галочки сохраняются в `localStorage` для конкретного ответа по ID шагов. [Панель источников](../frontend/src/features/sources/SourceExplorer.tsx)
 
-Inspector (P1): include_debug=true с операторским токеном, показ реального search_query, candidate/context top-k, threshold, scores (-1..1), reasons, selected context, validation results, semantic check (not_run/passed/failed), timings. Для эксперимента /search per-request override, отдельный от уже выданного ответа; не пересчитывать и не выдавать старый answer за новый. Не показывать chain-of-thought. Реальная диагностика, не симуляция.
+## Операции с корпусом и диагностика
 
-## API mapping
-Chat, claims, evidence, sources, action_plan, debug — POST /chat; list/upload/detail/file — /documents; retrieval tests — /search; health — /health. Полный контракт openapi.yaml. Frontend build strict TS, тест основных пользовательских сценариев и ошибок; responsive screenshot при наличии Playwright. Проверить клик на source, token denied, polling, no context, timeout, reload, mobile keyboard.
+- Токен хранится в памяти React. Для запроса с диагностикой оператор отдельно включает RAG Inspector. В нём видны параметры поиска, кандидаты, оценки, причины отбора, стадии и время. Кнопка эксперимента выполняет отдельный запрос Search и показывает его результаты отдельно от предыдущего ответа. [Inspector](../frontend/src/features/chat/Inspector.tsx)
+- При загрузке можно выбрать PDF, TXT, Markdown или HTML объёмом до 20 МиБ и подтвердить допустимость обработки. Сервер сверяет байты и метаданные с реестром. Открытая карточка ожидающего документа обновляется каждые 1,5 секунды. Опрос останавливается при выходе из карточки или завершении обработки. [Форма загрузки](../frontend/src/features/knowledge/UploadDialog.tsx) · [Карточка](../frontend/src/features/knowledge/DocumentDialog.tsx)
+- Верхний индикатор отображает доступность API и число готовых документов, если SQLite доступна. Раскрывающийся блок показывает состояния SQLite и Qdrant и наличие настройки Gemini. [Индикатор Health](../frontend/src/components/HealthStatus.tsx)
+
+Полный HTTP-контракт доступен в [OpenAPI](openapi.yaml). [Автоматические проверки](TESTING.md) покрывают базовые сценарии чата, операторский доступ и адаптивную раскладку при ширине 390 px. Автономный [прототип](../prototype/prototype.html) хранится как ранний макет.

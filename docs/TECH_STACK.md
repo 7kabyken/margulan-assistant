@@ -1,7 +1,12 @@
 # Технологический стек
 
-Утверждённый пользователем FastAPI + React. Python 3.12, Pydantic v2, pydantic-settings, Uvicorn, python-multipart; google-genai, qdrant-client, PyMuPDF, beautifulsoup4, NumPy, sqlite3, httpx, pytest, ограниченный retry (tenacity при необходимости). React + TypeScript + Vite, Tailwind CSS, shadcn/ui и Lucide React, React Router или простая навигация, Fetch API, React state. Не блокировать базовый UI установкой shadcn; сохранить визуальный стиль. Node LTS совместимый с Vite, проверить локально. Docker Compose (React build + Nginx, FastAPI с постоянным volume) после локальной интеграции. Git, lockfiles, `.env.example`.
+| Слой | Реализация | Где проверить |
+|---|---|---|
+| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic v2 и pydantic-settings. Один рабочий процесс на локальный индекс. | [pyproject.toml](../backend/pyproject.toml) · [uv.lock](../backend/uv.lock) |
+| Frontend | React 19, TypeScript, Vite 8 и React Router. Стили в CSS проекта, иконки в компоненте Icon, запросы через Fetch API. Node.js ветки 22 от 22.12 или 24. | [package.json](../frontend/package.json) · [Стили](../frontend/src/style.css) |
+| Gemini и разбор | Официальный Google GenAI SDK, HTTPX, PyMuPDF для PDF, Beautiful Soup для HTML, markdown-it-py для Markdown. TXT читается как UTF-8. | [Зависимости backend](../backend/pyproject.toml) · [Парсер](../backend/app/services/parser.py) |
+| Хранение | SQLite для документов, стадий обработки и активных ревизий. Qdrant Local для векторов и payload. Исходники и обработанные артефакты лежат в локальных каталогах. | [Модель данных](DATABASE.md) |
+| Запуск | Vite проксирует API при разработке. В локальном Compose Nginx обслуживает сборку React и передаёт запросы FastAPI. Каталог данных подключается как bind mount. | [Compose](../compose.yaml) · [Nginx](../docker/nginx.conf) |
+| Проверки | pytest, Playwright и TypeScript. Dockerfile фиксируют версии базовых образов. | [Тестирование](TESTING.md) · [Образ backend](../docker/backend.Dockerfile) · [Образ frontend](../docker/frontend.Dockerfile) |
 
-Конкретные версии зависимостей выбрать по фактической совместимости и зафиксировать. Модели из предыдущего решения: `gemini-3.5-flash-lite` и `gemini-embedding-001`, 768 dims. Это не подтверждение доступности по ключу. Сверить официальную документацию, список моделей, успешный вызов generation/structured output и document/query embeddings. При недоступности выбрать доступную модель семейства Gemini с нужной функциональностью, записать причину, обновить конфиг и переиндексировать при изменении embedding. Не использовать `google-generativeai`. Проверить лимиты входа, batch, RPM/TPM/квоты, timeout и расходы. Не делать выводов о бесплатности по наличию ключа. Учитывать лицензию PyMuPDF; если лицензия проекта несовместима, согласовать/документировать альтернативный парсер без изменения контракта.
-
-Ссылки для проверки: https://ai.google.dev/gemini-api/docs ; https://fastapi.tiangolo.com/ ; https://qdrant.tech/documentation/ ; https://react.dev/ ; https://vite.dev/ .
+Конфигурация выпуска использует Gemini `gemini-3.5-flash-lite` для генерации и `gemini-embedding-001` для эмбеддингов размерности 768. Модель и размерность векторного пространства должны совпадать с параметрами сохранённого индекса. [Настройки](../.env.example) · [Архитектура](ARCHITECTURE.md)

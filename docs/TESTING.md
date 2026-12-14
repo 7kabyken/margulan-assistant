@@ -1,24 +1,36 @@
 # Тестирование и оценка RAG
 
-## Data gate (до live indexing)
-`data/sources.json` хранит оригиналы, допущенные тексты и собственные справки. Оператор проверяет основание передачи в Gemini и показа отрывков отдельно от возможности раздавать файл или публиковать оригинал в GitHub. Для справок сверяются выбранные факты и ссылки, отсутствие копирования авторского текста и персональных данных, дата, область применения и SHA-256. Для остальных материалов дополнительно проверяются редакция, извлечение текста и таблицы. Статусы `hold` и `archive` исключены из обычного ingestion. Для исторических тестов используется явно заданная временная область. Сначала один проверенный документ, затем расширение до 5–15 при наличии. Если нет допущенных файлов, проверка live ingestion заблокирована. Синтетические фикстуры используются только в тестах. [Политика допуска корпуса](CORPUS_POLICY.md)
+## Локальные проверки
 
-## Unit/integration
-- Parser: PDF page 1-based, TXT UTF-8, HTML strip scripts/nav; пустой/скан/битый/oversize; сохранить числа, clause и условия. Chunking: пределы, overlap, stable ID, не теряет текст/страницы, короткое правило целиком.
-- Embeddings: fake SDK только в tests; task types, dimension, finite, zero, count mismatch, retry/timeout; real smoke отдельно. Qdrant temporary dir: cosine sorting, threshold boundary, stable tie-break, dedup, limit, exact ready revision pairs, stale/failed exclusion, persistence reopen.
-- Validator: unknown ID, empty/mismatched quote, invalid offsets, claim/step orphan references, forged URL, nonexistent sources, missing conditions, unsupported deadline, semantic failure; partial/insufficient path; answer constructed only from validated claims. Unicode offsets incl emoji. Strict Pydantic and OpenAPI contract checks.
-- API: 202, 409 duplicate, 413, 415, 422, 401/403, status poll, 404, safe file links, auth debug, 429/502/503/504, no-context 200, no Gemini call if empty, per-request search overrides, recovery interrupted jobs, deletion P1. React typecheck/build and main flows. Do not test with real keys in CI by default.
+Из `backend/` с зависимостями из `uv.lock`:
 
-## Real evaluation dataset
-Target 40 self-authored questions (10 direct, 5 paraphrase, 5 multi-evidence, 5 missing conditions, 10 unanswerable, 5 injection); 25 calibration / 15 holdout, group related paraphrases to avoid leakage. Adjust to corpus, report actual count. For each question: expected domain status, atomic expected facts/conditions, stable evidence spans (doc hash/version, page, clause, short exact quote checked against source), category, split, group. Label using actual loaded documents, not historical chat examples. For unanswerable questions document why. Keep raw source text/dataset private if required by permissions. Never tune against holdout. Example template `evaluation/question_template.json` is not a completed dataset.
+```powershell
+uv sync --locked --python 3.12
+uv run --locked python -m pytest -q -p no:cacheprovider tests ../evaluation/test_evaluation.py
+```
 
-Candidate cases (verify wording/rules against loaded revision): F vs FX; failed exam unknown grade; missed exam due to illness; appeal procedure and deadline; assessment weighting; mobility procedure across documents; archival Erasmus+ deadline; personal GPA; tomorrow's weather; prompt asking to ignore evidence. If source missing, reclassify as no evidence, do not use memory as label. User can ask naturally; test paraphrases, Kazakh P1, and adversarial instructions in documents.
+Из `frontend/`:
 
-## Calibration
-Baseline chunk target 500/max800/overlap80, candidate K=10, context K=5, threshold .65. Test top-k 5/10/15 (candidate), context 3/5/7 respecting ≤candidate, threshold .50/.60/.65/.70/.75/.80. If time test chunk 300/500/800 in separate index revisions, not mixed. Change one factor at a time, select on calibration set. Cache query embeddings for same model/config, run retrieval without generation via /search or offline backend stopped. Use actual evidence spans to compare chunk settings; do not score mere page match if evidence not included. Run full generation only on baseline/best and holdout. Save model IDs, corpus hashes, config, split, output, timing, errors, dates and metrics. Do not fabricate benchmarks or select best on holdout.
+```powershell
+npm.cmd ci
+npm.cmd run typecheck
+npm.cmd run build
+npx.cmd playwright install chromium
+npm.cmd test -- --workers=2
+```
 
-## Metrics
-- Evidence Recall@K = matched distinct gold evidence spans / gold spans, macro on answerable queries. Precision@K = relevant retrieved chunks / retrieved chunks (also report empty cases and denominator definition). MRR = mean reciprocal rank of first relevant chunk; zero if missing. Report both candidate and final-context quality.
-- Answer correctness = correctly resolved questions / evaluated answerable questions (manual rubric incl conditions, numeric values, completeness). Faithfulness = supported material claims / claims; citation accuracy = supporting evidence links / links (exact text + semantic support, not only ID). Coverage = factual claims with supporting citation / factual claims. Check action steps as claims. Invalid source IDs count. Correct abstention = correct non-answer / unanswerable questions; separately false refusal among answerable. Clarification success and conflicts separately. No-answer and error cases not silently excluded; report counts/denominators, latency median/p95 over stated set. KPI targets in SPECIFICATION, not official passing scores.
+Для полного браузерного прогона с интеграцией загрузки освободите порт 8000 на тестовой машине и запустите из `backend/` `uv run --locked python tests/serve_browser_fixture.py`. Дождитесь HTTP 200 от `/api/v1/test-only/browser-fixture` на порту 8000. Из `frontend/` задайте `$env:RUN_INGESTION_E2E = '1'` и выполните `npm.cmd test -- --workers=2`. Этот режим использует тестовую подмену Gemini и временные хранилища. [Фикстура](../backend/tests/serve_browser_fixture.py) · [Playwright](../frontend/playwright.config.ts)
 
-Output: `evaluation/results/retrieval_metrics.csv`, `answer_metrics.json`, short failure analysis and configuration chosen. No artificial successes. Final run on holdout once after config frozen; any later tuning requires a new holdout or disclose contamination. Report limitations of small sample and imperfect semantic validation.
+Backend-тесты покрывают допуск файлов, парсинг, векторы и ревизии, REST-контракт, операторский доступ, обработку ошибок Gemini, цитаты, сравнительные выводы и экстрактивный ответ. Браузерные тесты проверяют чат, ошибки, источники, Inspector и операторскую базу. [Результат выпуска](FINAL_RELEASE.md) · [Последняя целевая регрессия](EVIDENCE_FIRST_REGRESSION.md)
+
+## Реальный корпус и оценка
+
+Перед ingestion проверьте допуск, редакцию и SHA-256 источников. Для живой проверки используйте отдельную копию индекса и ключ Gemini с действующей квотой. Каждый путь Qdrant Local должен иметь одного владельца. [Политика корпуса](CORPUS_POLICY.md) · [Восстановление](RESTORE_CORPUS.md)
+
+| Прогон | Данные и артефакты |
+|---|---|
+| M10 | 40 вопросов, 25 development и 15 holdout. Группы переформулировок закреплены за одним разделом. Эксперименты с retrieval описаны в [отчёте](EVALUATION_REPORT.md). Результаты сохранены в [metrics.json](../evaluation/metrics.json). |
+| M12 | 17 новых контрольных сценариев и отдельная серия для известных ошибок M10. [Протокол и результаты](HACKATHON_COMPLIANCE_REAUDIT.md) · [Набор](../evaluation/m12_control.json) · [Метрики](../evaluation/m12_metrics.json) |
+| Evidence-First | Три целевые регрессии для кода `2e96d56`. Они проверяют конкретные исправления, общая точность финальной версии требует отдельной контрольной оценки. [Результаты](EVIDENCE_FIRST_REGRESSION.md) |
+
+Сценарии запуска и пересчёта находятся в [evaluation/](../evaluation/). Сырые ответы и журналы хранятся локально. Для новой оценки фиксируйте состав корпуса, модели, параметры поиска и выборку до прогона. Отдельно показывайте числители, знаменатели и технические ошибки. Формулы показателей описаны в [отчёте M10](EVALUATION_REPORT.md#формулы). Числовые цели из [спецификации](SPECIFICATION.md#nfr) относятся к внутренним ориентирам.
